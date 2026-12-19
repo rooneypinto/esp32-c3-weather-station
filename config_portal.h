@@ -49,8 +49,12 @@ public:
     bool initialized = p.getBool("init", false);
     if (!initialized) {
       p.end();
-      cfg.wifiSsid[0] = DEFAULT_WIFI_SSID;
-      cfg.wifiPass[0] = DEFAULT_WIFI_PASS;
+      String defSsid = DEFAULT_WIFI_SSID;
+      String defPass = DEFAULT_WIFI_PASS;
+      if (defSsid != "INSIRA_SEU_WIFI_AQUI" && defSsid != "YOUR_WIFI_SSID") {
+        cfg.wifiSsid[0] = defSsid;
+        cfg.wifiPass[0] = defPass;
+      }
       save();
       return;
     }
