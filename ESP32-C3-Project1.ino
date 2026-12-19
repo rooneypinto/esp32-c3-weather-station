@@ -8,11 +8,11 @@
 #include "config_portal.h"
 
 // ============================================================
-// 1. CONSTANTES E ESTRUTURAS
+// 1. CONSTANTS & DATA STRUCTURES
 // ============================================================
 constexpr int TOTAL_PAGES               = 6;
 constexpr unsigned long DATA_REFRESH_MS = 900000UL; // 15 min
-constexpr unsigned long DATA_RETRY_MS   = 30000UL;  // 30s se falhar
+constexpr unsigned long DATA_RETRY_MS   = 30000UL;  // 30s retry on failure
 constexpr uint8_t BRIGHTNESS_DAY        = 65;
 constexpr uint8_t BRIGHTNESS_NIGHT      = 30;
 
@@ -85,7 +85,7 @@ WeatherData weather;
 AirData air;
 QuakeData quake;
 
-int currentPage = 0; // 0=Clima, 1=12h, 2=Sol/Atmos, 3=Riscos, 4=Ar/Polen, 5=3 Dias
+int currentPage = 0; // 0=Now, 1=12h, 2=Sun/Atmos, 3=Hazards, 4=Air/Pollen, 5=3-Day
 int lastDrawnMinute = -1;
 uint8_t currentBrightness = 0;
 unsigned long lastDataUpdate = 0;
@@ -98,7 +98,7 @@ unsigned long bootPressStart = 0;
 bool bootLongHandled = false;
 
 // ============================================================
-// 2. CORES, TEMA E BRILHO
+// 2. COLORS, THEME & BRIGHTNESS
 // ============================================================
 static inline const char* tr(const char* pt, const char* en) {
   return portal.cfg.langEn ? en : pt;
@@ -195,7 +195,7 @@ void drawRightText(const char* text, int16_t rightX, int16_t baselineY, uint16_t
 }
 
 // ============================================================
-// 3. CLASSIFICACOES, RISCOS DE CATASTROFES E TRADUCAO PT/EN
+// 3. CLASSIFICATIONS, HAZARD RISKS & PT/EN TRANSLATION
 // ============================================================
 const char* weatherDescription(int code) {
   if (code == 0)  return tr("Céu Limpo", "Clear Sky");
@@ -264,7 +264,7 @@ const char* weekdayName(int wday) {
   return portal.cfg.langEn ? en[wday % 7] : pt[wday % 7];
 }
 
-// Indice meteorologico de risco de incendio florestal (0..100)
+// Meteorological wildfire risk index (0..100)
 int computeFireRisk() {
   if (!weather.valid) return 0;
   if (weather.precipitation > 0.2f || weather.humidity >= 80 || weather.temp < 10.0f) {
@@ -346,7 +346,7 @@ const char* getActiveAlert(uint16_t &alertCol) {
 }
 
 // ============================================================
-// 4. ICONES VETORIAIS
+// 4. VECTOR WEATHER ICONS
 // ============================================================
 void drawSun(int16_t cx, int16_t cy, int16_t r) {
   uint16_t glow = rgb565(242, 168, 48);
@@ -429,7 +429,7 @@ void drawWeatherIcon(int16_t cx, int16_t cy, int code, bool isDay, uint16_t bgCo
 }
 
 // ============================================================
-// 5. APIS (OPEN-METEO CLIMA + AR + USGS TERREMOTOS)
+// 5. LIVE APIS (OPEN-METEO WEATHER + AIR + USGS EARTHQUAKES)
 // ============================================================
 int parseIsoMinutes(const char* iso) {
   if (!iso || strlen(iso) < 16) return 0;
@@ -460,7 +460,7 @@ void updateAllData() {
 
   String coords = "?latitude=" + String(portal.cfg.lat, 4) + "&longitude=" + String(portal.cfg.lon, 4);
 
-  // 1) Previsao Atual + 12h + 4 dias + Sol + Rajadas
+  // 1) Current + 12h Hourly + 4-Day Forecast + Sunrise/Sunset + Gusts
   {
     String url = "https://api.open-meteo.com/v1/forecast" + coords +
       "&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,surface_pressure"
@@ -512,12 +512,12 @@ void updateAllData() {
         }
       }
       weather.valid = true;
-      Serial.printf("Clima OK (%s): %.1fC, Raj %.0fkm/h, FireRisk=%d\n",
+      Serial.printf("Weather OK (%s): %.1fC, Gusts %.0fkm/h, FireRisk=%d\n",
                     portal.cfg.cityName.c_str(), weather.temp, weather.windGusts, computeFireRisk());
     }
   }
 
-  // 2) Qualidade do Ar & Polen
+  // 2) Air Quality & European Pollen
   {
     String url = "https://air-quality-api.open-meteo.com/v1/air-quality" + coords +
       "&current=european_aqi,pm2_5,uv_index,alder_pollen,birch_pollen,grass_pollen,mugwort_pollen,ragweed_pollen&timezone=auto";
@@ -534,12 +534,12 @@ void updateAllData() {
       float ragweed   = cur["ragweed_pollen"].as<float>();
       air.totalPollen = air.grassPollen + air.birchPollen + air.alderPollen + mugwort + ragweed;
       air.valid = true;
-      Serial.printf("Ar OK: EAQI=%d, PM2.5=%.1f, UV=%.1f, Polen=%.1f\n",
+      Serial.printf("Air OK: EAQI=%d, PM2.5=%.1f, UV=%.1f, Pollen=%.1f\n",
                     air.eaqi, air.pm25, air.uvIndex, air.totalPollen);
     }
   }
 
-  // 3) USGS Terremotos proximos (raio 500km, M >= 2.5)
+  // 3) USGS Nearby Earthquakes (500km radius, M >= 2.5)
   {
     String url = "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&latitude=" +
       String(portal.cfg.lat, 3) + "&longitude=" + String(portal.cfg.lon, 3) +
@@ -557,7 +557,7 @@ void updateAllData() {
         Serial.printf("USGS OK: M%.1f (%s)\n", quake.mag, quake.place.c_str());
       } else {
         quake.hasEvent = false;
-        Serial.println("USGS OK: sem eventos (500km)");
+        Serial.println("USGS OK: no events (500km)");
       }
     }
   }
@@ -567,7 +567,7 @@ void updateAllData() {
 }
 
 // ============================================================
-// 6. CABECALHO, RODAPE E 6 TELAS (PT / EN)
+// 6. HEADER, FOOTER & 6 SCREENS (EN / PT)
 // ============================================================
 void drawTopBar(const struct tm &t, const Theme &th) {
   gfx->setFont(u8g2_font_helvB12_tf);
@@ -601,7 +601,7 @@ void drawFooter(const struct tm &t, const Theme &th) {
   }
 }
 
-// --- PAGINA 1: CLIMA AGORA + ALERTAS ---
+// --- PAGE 1: WEATHER NOW + ALERTS ---
 void drawPage1Hero(const struct tm &t, const Theme &th) {
   drawSkyGradient(th);
   drawTopBar(t, th);
@@ -656,7 +656,7 @@ void drawPage1Hero(const struct tm &t, const Theme &th) {
   drawFooter(t, th);
 }
 
-// --- PAGINA 2: GRAFICO 12 HORAS ---
+// --- PAGE 2: NEXT 12 HOURS CHART ---
 void drawPage2HourlyChart(const struct tm &t, const Theme &th) {
   drawSkyGradient(th);
   drawTopBar(t, th);
@@ -748,7 +748,7 @@ void drawPage2HourlyChart(const struct tm &t, const Theme &th) {
   drawFooter(t, th);
 }
 
-// --- PAGINA 3: SOL & ATMOSFERA (SEM RELOGIO BRASIL, MAIS ESPACOSA) ---
+// --- PAGE 3: SUN & ATMOSPHERE ---
 void drawPage3SolarAndAtmos(const struct tm &t, const Theme &th) {
   drawSkyGradient(th);
   drawTopBar(t, th);
@@ -758,7 +758,7 @@ void drawPage3SolarAndAtmos(const struct tm &t, const Theme &th) {
   gfx->setCursor(12, 46);
   gfx->print(tr("SOL & ATMOSFERA", "SUN & ATMOS"));
 
-  // Card 1: Arco Solar
+  // Card 1: Solar Arc
   drawGlassCard(10, 56, 160, 102, th);
   gfx->setFont(u8g2_font_helvB10_tf);
   gfx->setTextColor(th.muted);
@@ -786,7 +786,7 @@ void drawPage3SolarAndAtmos(const struct tm &t, const Theme &th) {
   gfx->print(weather.sunrise);
   drawRightText(weather.sunset.c_str(), 162, 146, rgb565(242, 142, 82));
 
-  // Card 2: Vento + Rajadas
+  // Card 2: Wind + Gusts
   drawGlassCard(10, 166, 160, 58, th);
   gfx->setFont(u8g2_font_helvB10_tf);
   gfx->setTextColor(th.muted);
@@ -805,7 +805,7 @@ void drawPage3SolarAndAtmos(const struct tm &t, const Theme &th) {
   else               snprintf(buf, sizeof(buf), "-- km/h");
   drawRightText(buf, 162, 210, th.accent);
 
-  // Card 3: Umidade + Pressao
+  // Card 3: Humidity + Pressure
   drawGlassCard(10, 232, 160, 58, th);
   gfx->setFont(u8g2_font_helvB10_tf);
   gfx->setTextColor(th.muted);
@@ -826,7 +826,7 @@ void drawPage3SolarAndAtmos(const struct tm &t, const Theme &th) {
   drawFooter(t, th);
 }
 
-// --- PAGINA 4: RISCOS & CATASTROFES (INCENDIO, EXTREMO, TERREMOTOS) ---
+// --- PAGE 4: HAZARDS & RISKS (WILDFIRE, EXTREME WEATHER, EARTHQUAKES) ---
 void drawPage4Hazards(const struct tm &t, const Theme &th) {
   drawSkyGradient(th);
   drawTopBar(t, th);
@@ -836,7 +836,7 @@ void drawPage4Hazards(const struct tm &t, const Theme &th) {
   gfx->setCursor(12, 46);
   gfx->print(tr("RISCOS & ALERTAS", "HAZARDS & RISKS"));
 
-  // Card 1: Risco de Incendio Florestal
+  // Card 1: Wildfire Risk
   drawGlassCard(10, 56, 160, 74, th);
   gfx->setFont(u8g2_font_helvB10_tf);
   gfx->setTextColor(th.muted);
@@ -859,7 +859,7 @@ void drawPage4Hazards(const struct tm &t, const Theme &th) {
   int fw = constrain((fireScore * 144) / 100, 6, 144);
   gfx->fillRoundRect(18, 114, fw, 6, 3, fireCol);
 
-  // Card 2: Clima Extremo (Calor / Frio / Chuva / Vento)
+  // Card 2: Extreme Weather (Heat / Cold / Rain / Wind)
   drawGlassCard(10, 138, 160, 74, th);
   gfx->setFont(u8g2_font_helvB10_tf);
   gfx->setTextColor(th.muted);
@@ -884,7 +884,7 @@ void drawPage4Hazards(const struct tm &t, const Theme &th) {
     gfx->print("--");
   }
 
-  // Card 3: Terremotos (USGS raio 500km)
+  // Card 3: Nearby Earthquakes (USGS 500km radius)
   drawGlassCard(10, 220, 160, 70, th);
   gfx->setFont(u8g2_font_helvB10_tf);
   gfx->setTextColor(th.muted);
@@ -925,7 +925,7 @@ void drawPage4Hazards(const struct tm &t, const Theme &th) {
   drawFooter(t, th);
 }
 
-// --- PAGINA 5: AR, UV & POLEN ---
+// --- PAGE 5: AIR, UV & POLLEN ---
 void drawPollenRowBig(int16_t y, const char* name, float val, const Theme &th) {
   gfx->setFont(u8g2_font_helvB10_tf);
   gfx->setTextColor(th.text);
@@ -1005,7 +1005,7 @@ void drawPage5AirAndPollen(const struct tm &t, const Theme &th) {
   drawFooter(t, th);
 }
 
-// --- PAGINA 6: PROXIMOS 3 DIAS ---
+// --- PAGE 6: NEXT 3 DAYS FORECAST ---
 void drawPage6Forecast(const struct tm &t, const Theme &th) {
   drawSkyGradient(th);
   drawTopBar(t, th);
@@ -1097,7 +1097,7 @@ void showToast(const char* msg) {
 }
 
 // ============================================================
-// 7. CALLBACKS & BOTAO BOOT
+// 7. PORTAL CALLBACKS & BOOT BUTTON
 // ============================================================
 PortalCallbacks makeCallbacks() {
   PortalCallbacks cbs;
@@ -1152,17 +1152,17 @@ void handleBootButton() {
 }
 
 // ============================================================
-// 8. SETUP E LOOP
+// 8. SETUP & LOOP
 // ============================================================
 void setup() {
   Serial.begin(115200);
   delay(200);
-  Serial.println("Iniciando Estacao Clima Pro v4 (ESP32-C3-LCD-1.47)...");
+  Serial.println("Starting ClimaPro v4 (ESP32-C3-LCD-1.47)...");
 
   portal.load();
 
   if (!lcd.begin(BRIGHTNESS_NIGHT)) {
-    Serial.printf("lcd.begin falhou: %s\n", esp_err_to_name(lcd.lastError()));
+    Serial.printf("lcd.begin failed: %s\n", esp_err_to_name(lcd.lastError()));
     while (true) delay(1000);
   }
   currentBrightness = BRIGHTNESS_NIGHT;
