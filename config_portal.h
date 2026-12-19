@@ -26,7 +26,7 @@ struct AppConfig {
   float lat = 49.82f;
   float lon = 6.35f;
   String tzInfo = "CET-1CEST,M3.5.0,M10.5.0/3";
-  bool langEn = false;         // false = Portugues, true = English
+  bool langEn = true;          // true = English (default), false = Portuguese
   uint8_t brightnessMode = 0;  // 0=Auto, 1=15%, 2=35%, 3=65%, 4=90%
   uint16_t rotateSec = 8;
   bool paused = false;
@@ -51,7 +51,7 @@ public:
       p.end();
       String defSsid = DEFAULT_WIFI_SSID;
       String defPass = DEFAULT_WIFI_PASS;
-      if (defSsid != "INSIRA_SEU_WIFI_AQUI" && defSsid != "YOUR_WIFI_SSID") {
+      if (defSsid != "YOUR_WIFI_SSID" && defSsid != "INSIRA_SEU_WIFI_AQUI") {
         cfg.wifiSsid[0] = defSsid;
         cfg.wifiPass[0] = defPass;
       }
@@ -67,7 +67,7 @@ public:
     cfg.lat            = p.getFloat("lat", 49.82f);
     cfg.lon            = p.getFloat("lon", 6.35f);
     cfg.tzInfo         = p.getString("tz", "CET-1CEST,M3.5.0,M10.5.0/3");
-    cfg.langEn         = p.getBool("langEn", false);
+    cfg.langEn         = p.getBool("langEn", true);
     cfg.brightnessMode = p.getUChar("bmode", 0);
     cfg.rotateSec      = p.getUShort("rot", 8);
     cfg.paused         = p.getBool("pause", false);
@@ -134,12 +134,12 @@ public:
     if (!apMode && WiFi.status() == WL_CONNECTED) {
       if (MDNS.begin("climapro")) {
         MDNS.addService("http", "tcp", 80);
-        Serial.println("mDNS ativo: http://climapro.local");
+        Serial.println("mDNS active: http://climapro.local");
       }
     }
     setupRoutes();
     _server.begin();
-    Serial.println("Servidor Web iniciado na porta 80");
+    Serial.println("Web server started on port 80");
   }
 
   void startSetupAP(const PortalCallbacks &cbs) {
@@ -153,7 +153,7 @@ public:
     _dns.start(53, "*", WiFi.softAPIP());
     setupRoutes();
     _server.begin();
-    Serial.print("Modo Setup AP ativo! SSID: ClimaPro-Setup | IP: ");
+    Serial.print("Setup AP active! SSID: ClimaPro-Setup | IP: ");
     Serial.println(WiFi.softAPIP());
   }
 
@@ -168,7 +168,7 @@ private:
   PortalCallbacks _cbs;
 
   bool tryConnectSlot(int slot, void (*onStatus)(const char*, const char*)) {
-    Serial.printf("Conectando em '%s'...\n", cfg.wifiSsid[slot].c_str());
+    Serial.printf("Connecting to '%s'...\n", cfg.wifiSsid[slot].c_str());
     if (onStatus) onStatus(cfg.langEn ? "Connecting:" : "Conectando:", cfg.wifiSsid[slot].c_str());
     WiFi.begin(cfg.wifiSsid[slot].c_str(), cfg.wifiPass[slot].c_str());
     int tries = 0;
@@ -177,7 +177,7 @@ private:
       tries++;
     }
     if (WiFi.status() == WL_CONNECTED) {
-      Serial.print("Conectado! IP: ");
+      Serial.print("Connected! IP: ");
       Serial.println(WiFi.localIP());
       return true;
     }
@@ -348,7 +348,7 @@ private:
       h += "<div class='pill'>Wi-Fi: " + htmlEscape(WiFi.SSID()) + " &bull; " + WiFi.localIP().toString() + "</div>";
     }
 
-    // Controle rapido + Idioma PT/EN
+    // Quick Controls & Language (EN / PT)
     h += "<div class='card'><h2>" + String(en ? "Quick Controls" : "Controle R&aacute;pido") + "</h2>";
     h += F("<form method='POST' action='/action' class='row'><input type='hidden' name='cmd' value='lang'>");
     h += "<button name='val' value='0' class='" + String(!en ? "on" : "sec") + "'>Portugu&ecirc;s</button>";
@@ -376,7 +376,7 @@ private:
     }
     h += F("</form></div>");
 
-    // Localizacao & Preferencias
+    // Location & Preferences
     h += "<div class='card'><h2>" + String(en ? "City &amp; Preferences" : "Cidade &amp; Prefer&ecirc;ncias") + "</h2>";
     h += "<label>" + String(en ? "Search city (uses phone internet)" : "Buscar cidade (requer internet no celular)") + "</label>";
     h += "<div class='row'><input id='q' placeholder='" + String(en ? "e.g. London, New York, Tokyo" : "Ex: Lisboa, S&atilde;o Paulo, Paris") + "'>";
@@ -394,7 +394,7 @@ private:
     h += "<input type='hidden' name='bmode' value='" + String(cfg.brightnessMode) + "'>";
     h += "<button type='submit' style='width:100%'>" + String(en ? "Save Settings" : "Salvar Configura&ccedil;&otilde;es") + "</button></form></div>";
 
-    // Redes Wi-Fi salvas
+    // Saved Wi-Fi Networks
     h += "<div class='card'><h2>" + String(en ? "Saved Wi-Fi Networks (Home / Phone)" : "Redes Wi-Fi Salvas (Casa / Celular)") + "</h2>";
     for (int i = 0; i < MAX_WIFI_SLOTS; i++) {
       h += "<div class='slot'><span><b>#" + String(i + 1) + "</b> " +

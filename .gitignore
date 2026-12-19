@@ -1,7 +1,7 @@
-# Credenciais locais (NUNCA enviar para o Git)
+# Local Wi-Fi credentials (NEVER commit to Git)
 secrets.h
 
-# Arquivos de sistema / build
+# OS and build artifacts
 .DS_Store
 *.bin
 *.elf
