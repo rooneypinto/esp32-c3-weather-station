@@ -1,0 +1,9 @@
+# Credenciais locais (NUNCA enviar para o Git)
+secrets.h
+
+# Arquivos de sistema / build
+.DS_Store
+*.bin
+*.elf
+*.map
+build/
