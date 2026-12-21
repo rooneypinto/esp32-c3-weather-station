@@ -1,0 +1,12 @@
+profiles:
+  esp32c3:
+    fqbn: esp32:esp32:esp32c3:CDCOnBoot=cdc,PartitionScheme=min_spiffs
+    platforms:
+      - platform: esp32:esp32 (3.1.1)
+        platform_index_url: https://espressif.github.io/arduino-esp32/package_esp32_index.json
+    libraries:
+      - GFX Library for Arduino (1.5.0)
+      - U8g2 (2.35.30)
+      - ArduinoJson (7.2.1)
+
+default_profile: esp32c3

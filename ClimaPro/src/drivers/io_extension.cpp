@@ -4,17 +4,14 @@ namespace {
 
 constexpr uint32_t TimeoutMs = 20;
 
-uint8_t scalePwm(uint8_t value)
-{
+uint8_t scalePwm(uint8_t value) {
   if (value > 100) {
     value = 100;
   }
-
   return (uint8_t)(value * 255 / 100);
 }
 
-esp_err_t io_extension_write_reg(io_extension_obj_t *obj, uint8_t reg, uint8_t value)
-{
+esp_err_t io_extension_write_reg(io_extension_obj_t *obj, uint8_t reg, uint8_t value) {
   uint8_t data[2] = {reg, value};
 
   if (obj == nullptr || obj->dev == nullptr) {
@@ -25,8 +22,7 @@ esp_err_t io_extension_write_reg(io_extension_obj_t *obj, uint8_t reg, uint8_t v
   return obj->err;
 }
 
-esp_err_t io_extension_read_reg(io_extension_obj_t *obj, uint8_t reg, uint8_t *value)
-{
+esp_err_t io_extension_read_reg(io_extension_obj_t *obj, uint8_t reg, uint8_t *value) {
   if (obj == nullptr || obj->dev == nullptr || value == nullptr) {
     return ESP_ERR_INVALID_STATE;
   }
@@ -35,8 +31,7 @@ esp_err_t io_extension_read_reg(io_extension_obj_t *obj, uint8_t reg, uint8_t *v
   return obj->err;
 }
 
-esp_err_t io_extension_read_word(io_extension_obj_t *obj, uint8_t reg, uint16_t *value)
-{
+esp_err_t io_extension_read_word(io_extension_obj_t *obj, uint8_t reg, uint16_t *value) {
   uint8_t data[2] = {0};
 
   if (obj == nullptr || obj->dev == nullptr || value == nullptr) {
@@ -54,8 +49,7 @@ esp_err_t io_extension_read_word(io_extension_obj_t *obj, uint8_t reg, uint16_t 
 
 }  // namespace
 
-bool IO_EXTENSION_Init(io_extension_obj_t *obj, gpio_num_t sda, gpio_num_t scl, i2c_port_num_t port, uint32_t hz)
-{
+bool IO_EXTENSION_Init(io_extension_obj_t *obj, gpio_num_t sda, gpio_num_t scl, i2c_port_num_t port, uint32_t hz) {
   i2c_master_bus_config_t bus_cfg = {};
   i2c_device_config_t dev_cfg = {};
 
@@ -97,29 +91,25 @@ bool IO_EXTENSION_Init(io_extension_obj_t *obj, gpio_num_t sda, gpio_num_t scl, 
   return obj->err == ESP_OK;
 }
 
-esp_err_t IO_EXTENSION_IO_Mode(io_extension_obj_t *obj, uint8_t value)
-{
+esp_err_t IO_EXTENSION_IO_Mode(io_extension_obj_t *obj, uint8_t value) {
   return io_extension_write_reg(obj, IO_EXTENSION_REG_MODE, value);
 }
 
-esp_err_t IO_EXTENSION_Output(io_extension_obj_t *obj, uint8_t pin, uint8_t value)
-{
+esp_err_t IO_EXTENSION_Output(io_extension_obj_t *obj, uint8_t pin, uint8_t value) {
   if (obj == nullptr || pin >= 8) {
     return ESP_ERR_INVALID_ARG;
   }
 
   if (value) {
     obj->output |= (uint8_t)(1U << pin);
-  }
-  if (!value) {
+  } else {
     obj->output &= (uint8_t)~(1U << pin);
   }
 
   return IO_EXTENSION_Output_Bits(obj, obj->output);
 }
 
-esp_err_t IO_EXTENSION_Output_Bits(io_extension_obj_t *obj, uint8_t value)
-{
+esp_err_t IO_EXTENSION_Output_Bits(io_extension_obj_t *obj, uint8_t value) {
   if (obj == nullptr) {
     return ESP_ERR_INVALID_ARG;
   }
@@ -128,13 +118,11 @@ esp_err_t IO_EXTENSION_Output_Bits(io_extension_obj_t *obj, uint8_t value)
   return io_extension_write_reg(obj, IO_EXTENSION_REG_OUTPUT, value);
 }
 
-esp_err_t IO_EXTENSION_Pwm_Output(io_extension_obj_t *obj, uint8_t value)
-{
+esp_err_t IO_EXTENSION_Pwm_Output(io_extension_obj_t *obj, uint8_t value) {
   return io_extension_write_reg(obj, IO_EXTENSION_REG_PWM, scalePwm(value));
 }
 
-uint8_t IO_EXTENSION_Input(io_extension_obj_t *obj, uint8_t pin)
-{
+uint8_t IO_EXTENSION_Input(io_extension_obj_t *obj, uint8_t pin) {
   uint8_t value = 0;
 
   if (pin >= 8) {
@@ -147,8 +135,7 @@ uint8_t IO_EXTENSION_Input(io_extension_obj_t *obj, uint8_t pin)
   return (uint8_t)((value >> pin) & 0x01);
 }
 
-uint16_t IO_EXTENSION_Adc_Input(io_extension_obj_t *obj)
-{
+uint16_t IO_EXTENSION_Adc_Input(io_extension_obj_t *obj) {
   uint16_t value = 0;
 
   if (io_extension_read_word(obj, IO_EXTENSION_REG_ADC, &value) != ESP_OK) {
@@ -158,8 +145,7 @@ uint16_t IO_EXTENSION_Adc_Input(io_extension_obj_t *obj)
   return value;
 }
 
-uint8_t IO_EXTENSION_Rtc_Int_Read(io_extension_obj_t *obj)
-{
+uint8_t IO_EXTENSION_Rtc_Int_Read(io_extension_obj_t *obj) {
   uint8_t value = 0;
 
   if (io_extension_read_reg(obj, IO_EXTENSION_REG_RTC_INT, &value) != ESP_OK) {
@@ -169,8 +155,7 @@ uint8_t IO_EXTENSION_Rtc_Int_Read(io_extension_obj_t *obj)
   return value;
 }
 
-esp_err_t IO_EXTENSION_Last_Error(io_extension_obj_t *obj)
-{
+esp_err_t IO_EXTENSION_Last_Error(io_extension_obj_t *obj) {
   if (obj == nullptr) {
     return ESP_ERR_INVALID_ARG;
   }
