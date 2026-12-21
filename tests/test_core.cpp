@@ -113,27 +113,34 @@ static void testRecentQuakeAndAlerts() {
   assert(hazard::isRecentQuake(q, nowSec, 48));
 
   uint16_t col = 0;
-  const char *alert = hazard::getActiveAlert(w, a, q, nowSec, true, col);
+  const char *alert = hazard::getActiveAlert(w, a, q, nowSec, i18n::LANG_EN, col);
   assert(alert != nullptr && std::string(alert) == "QUAKE ALERT");
 
   // Old quake (72h ago) -> no quake alert, no other alert
   q.timeMs = (int64_t)(nowSec - 72 * 3600) * 1000LL;
   assert(!hazard::isRecentQuake(q, nowSec, 48));
-  alert = hazard::getActiveAlert(w, a, q, nowSec, true, col);
+  alert = hazard::getActiveAlert(w, a, q, nowSec, i18n::LANG_EN, col);
   assert(alert == nullptr);
 
-  // Thunderstorm alert in Portuguese
+  // Thunderstorm alert in Portuguese and Luxembourgish
   w.weatherCode = 95;
-  alert = hazard::getActiveAlert(w, a, q, nowSec, false, col);
+  alert = hazard::getActiveAlert(w, a, q, nowSec, i18n::LANG_PT, col);
   assert(alert != nullptr && std::string(alert) == "TEMPESTADE");
+  alert = hazard::getActiveAlert(w, a, q, nowSec, i18n::LANG_LB, col);
+  assert(alert != nullptr && std::string(alert) == "DONNERWIEDER");
 }
 
 static void testI18n() {
-  assert(std::string(i18n::weekdayName(true, 0)) == "Sun");
-  assert(std::string(i18n::weekdayName(true, 7)) == "Sun");
-  assert(std::string(i18n::weekdayName(false, 6)) == "Sáb");
-  assert(std::string(i18n::weatherDescription(true, 0)) == "Clear Sky");
-  assert(std::string(i18n::aqiLabel(true, 18)) == "Good");
+  assert(std::string(i18n::weekdayName(i18n::LANG_EN, 0)) == "Sun");
+  assert(std::string(i18n::weekdayName(i18n::LANG_EN, 7)) == "Sun");
+  assert(std::string(i18n::weekdayName(i18n::LANG_PT, 6)) == "Sáb");
+  assert(std::string(i18n::weekdayName(i18n::LANG_FR, 1)) == "Lun");
+  assert(std::string(i18n::weekdayName(i18n::LANG_DE, 3)) == "Mi");
+  assert(std::string(i18n::weekdayName(i18n::LANG_LB, 1)) == "Méi");
+  assert(std::string(i18n::weatherDescription(i18n::LANG_EN, 0)) == "Clear Sky");
+  assert(std::string(i18n::weatherDescription(i18n::LANG_ES, 0)) == "Despejado");
+  assert(std::string(i18n::aqiLabel(i18n::LANG_LB, 18)) == "Gutt");
+  assert(std::string(i18n::langCode(99)) == "EN");
 }
 
 int main() {

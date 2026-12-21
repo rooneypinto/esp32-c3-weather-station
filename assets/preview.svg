@@ -1,0 +1,219 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" width="960" height="400" role="img" aria-label="ClimaPro ESP32-C3 Weather, Air Quality and Hazard Station Preview">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#070d1f"/>
+      <stop offset="50%" stop-color="#0d1935"/>
+      <stop offset="100%" stop-color="#081226"/>
+    </linearGradient>
+    <linearGradient id="daySky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#14569c"/>
+      <stop offset="100%" stop-color="#3086c0"/>
+    </linearGradient>
+    <linearGradient id="nightSky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#080e22"/>
+      <stop offset="100%" stop-color="#14223e"/>
+    </linearGradient>
+    <linearGradient id="stormSky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#121c2e"/>
+      <stop offset="100%" stop-color="#243852"/>
+    </linearGradient>
+    <linearGradient id="bezel" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#25344f"/>
+      <stop offset="100%" stop-color="#101829"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="6" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <style>
+      .t-sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+      @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .45; } }
+      @keyframes floatY { 0%,100% { transform: translateY(0px); } 50% { transform: translateY(-3px); } }
+      .pulse { animation: pulse 2.4s ease-in-out infinite; }
+      .float { animation: floatY 3.6s ease-in-out infinite; }
+    </style>
+  </defs>
+
+  <!-- Canvas Background -->
+  <rect width="960" height="400" rx="20" fill="url(#bg)"/>
+  <circle cx="180" cy="70" r="140" fill="#1d4ed8" opacity="0.12" filter="url(#glow)"/>
+  <circle cx="800" cy="330" r="160" fill="#06b6d4" opacity="0.10" filter="url(#glow)"/>
+
+  <!-- Left Title Block -->
+  <g transform="translate(46, 56)" class="t-sans">
+    <rect x="0" y="0" width="164" height="24" rx="12" fill="#15284c" stroke="#2d4c80"/>
+    <circle cx="14" cy="12" r="4" fill="#40d07c" class="pulse"/>
+    <text x="26" y="16" fill="#9bd2ff" font-size="11" font-weight="600">ESP32-C3 · 1.47&quot; IPS</text>
+
+    <text x="0" y="68" fill="#ffffff" font-size="40" font-weight="800" letter-spacing="-0.5">ClimaPro</text>
+    <text x="0" y="96" fill="#8fb6e2" font-size="15" font-weight="500">Weather, Air Quality &amp; Hazard Station</text>
+
+    <g transform="translate(0, 124)" font-size="12.5" fill="#c7dbf2">
+      <text x="0" y="0">• 6 glanceable screens with day/night sky themes</text>
+      <text x="0" y="24">• Wildfire index, extreme alerts &amp; USGS quakes</text>
+      <text x="0" y="48">• European AQI, PM2.5, UV &amp; pollen breakdown</text>
+      <text x="0" y="72">• 6 languages (EN · PT · FR · ES · DE · LB)</text>
+      <text x="0" y="96">• Mobile web portal, auto-TZ &amp; Web OTA updates</text>
+      <text x="0" y="120">• 100% free APIs — zero API keys required</text>
+    </g>
+
+    <g transform="translate(0, 272)">
+      <rect x="0" y="0" width="128" height="28" rx="8" fill="#18325d" stroke="#3561a3"/>
+      <text x="64" y="18" text-anchor="middle" fill="#7cc6fe" font-size="11.5" font-weight="700">climapro.local</text>
+      <rect x="138" y="0" width="124" height="28" rx="8" fill="#132c3d" stroke="#276e66"/>
+      <text x="200" y="18" text-anchor="middle" fill="#40d07c" font-size="11.5" font-weight="700">°C / °F · OTA</text>
+    </g>
+  </g>
+
+  <!-- SCREEN 1: Weather Now (Day Theme) -->
+  <g transform="translate(390, 32)" class="t-sans">
+    <rect x="0" y="0" width="170" height="336" rx="22" fill="url(#bezel)" stroke="#3b537d" stroke-width="1.5"/>
+    <rect x="10" y="14" width="150" height="308" rx="14" fill="url(#daySky)"/>
+
+    <!-- Top bar -->
+    <text x="20" y="34" fill="#eaf0f6" font-size="11" font-weight="700">London</text>
+    <circle cx="104" cy="30" r="2.8" fill="#40d07c" class="pulse"/>
+    <text x="150" y="34" text-anchor="end" fill="#eaf0f6" font-size="11" font-weight="700">14:25</text>
+
+    <!-- Sun + Cloud Icon -->
+    <g transform="translate(85, 72)" class="float">
+      <circle cx="-8" cy="-8" r="10" fill="#f2a830"/>
+      <circle cx="-8" cy="-8" r="8" fill="#f6d65c"/>
+      <rect x="-15" y="-1" width="34" height="12" rx="6" fill="#a0b2c6"/>
+      <circle cx="-6" cy="-4" r="9" fill="#d6e0ec"/>
+      <circle cx="6" cy="-6" r="10" fill="#d6e0ec"/>
+      <circle cx="14" cy="-1" r="7" fill="#d6e0ec"/>
+      <rect x="-14" y="0" width="32" height="10" rx="5" fill="#d6e0ec"/>
+    </g>
+
+    <!-- Temp -->
+    <text x="85" y="130" text-anchor="middle" fill="#eaf0f6" font-size="30" font-weight="800">22.4°</text>
+    <text x="85" y="150" text-anchor="middle" fill="#eaf0f6" font-size="12" font-weight="700">Partly Cloudy</text>
+
+    <!-- Alert badge -->
+    <rect x="22" y="160" width="126" height="20" rx="10" fill="#f59434"/>
+    <text x="85" y="174" text-anchor="middle" fill="#0c121e" font-size="9.5" font-weight="800">HIGH POLLEN</text>
+
+    <!-- Cards -->
+    <rect x="18" y="190" width="134" height="38" rx="9" fill="#164c88" stroke="#529ed4" stroke-opacity="0.7"/>
+    <text x="27" y="213" fill="#c0def4" font-size="10.5">Feels like</text>
+    <text x="143" y="214" text-anchor="end" fill="#eaf0f6" font-size="13" font-weight="700">21.8°</text>
+
+    <rect x="18" y="236" width="134" height="38" rx="9" fill="#164c88" stroke="#529ed4" stroke-opacity="0.7"/>
+    <text x="27" y="259" fill="#c0def4" font-size="10.5">High / Low</text>
+    <text x="143" y="260" text-anchor="end" fill="#f5ce58" font-size="13" font-weight="700">25° / 14°</text>
+
+    <!-- Footer -->
+    <text x="20" y="308" fill="#c0def4" font-size="9.5" font-weight="700">21/12</text>
+    <circle cx="96" cy="304" r="3.5" fill="#eaf0f6"/>
+    <circle cx="106" cy="304" r="2.5" fill="#529ed4"/>
+    <circle cx="116" cy="304" r="2.5" fill="#529ed4"/>
+    <circle cx="126" cy="304" r="2.5" fill="#529ed4"/>
+    <circle cx="136" cy="304" r="2.5" fill="#529ed4"/>
+    <circle cx="146" cy="304" r="2.5" fill="#529ed4"/>
+  </g>
+
+  <!-- SCREEN 2: Next 12 Hours (Night Theme) -->
+  <g transform="translate(578, 32)" class="t-sans">
+    <rect x="0" y="0" width="170" height="336" rx="22" fill="url(#bezel)" stroke="#3b537d" stroke-width="1.5"/>
+    <rect x="10" y="14" width="150" height="308" rx="14" fill="url(#nightSky)"/>
+
+    <text x="20" y="34" fill="#cedaea" font-size="11" font-weight="700">London</text>
+    <circle cx="104" cy="30" r="2.8" fill="#40d07c" class="pulse"/>
+    <text x="150" y="34" text-anchor="end" fill="#cedaea" font-size="11" font-weight="700">22:10</text>
+    <text x="20" y="54" fill="#5cbaf2" font-size="10.5" font-weight="800">NEXT 12 HOURS</text>
+
+    <!-- Temp Sparkline Card -->
+    <rect x="18" y="64" width="134" height="104" rx="9" fill="#101c34" stroke="#2e446a"/>
+    <text x="26" y="80" fill="#8ea6c8" font-size="9" font-weight="700">TEMPERATURE</text>
+    <text x="144" y="80" text-anchor="end" fill="#cedaea" font-size="9.5" font-weight="700">13°–21°</text>
+    <line x1="26" y1="95" x2="144" y2="95" stroke="#2e446a"/>
+    <line x1="26" y1="118" x2="144" y2="118" stroke="#2e446a"/>
+    <line x1="26" y1="141" x2="144" y2="141" stroke="#2e446a"/>
+    <polyline fill="none" stroke="#f5c64c" stroke-width="2.2" points="28,128 39,122 50,114 61,106 72,98 83,100 94,107 105,116 116,126 127,134 138,136"/>
+    <circle cx="28" cy="128" r="2.2" fill="#cedaea"/><circle cx="72" cy="98" r="2.2" fill="#cedaea"/><circle cx="138" cy="136" r="2.2" fill="#cedaea"/>
+    <text x="26" y="158" fill="#8ea6c8" font-size="8.5">22h</text>
+    <text x="85" y="158" text-anchor="middle" fill="#8ea6c8" font-size="8.5">04h</text>
+    <text x="144" y="158" text-anchor="end" fill="#8ea6c8" font-size="8.5">09h</text>
+
+    <!-- Rain Bars Card -->
+    <rect x="18" y="176" width="134" height="106" rx="9" fill="#101c34" stroke="#2e446a"/>
+    <text x="26" y="192" fill="#60c2f6" font-size="9" font-weight="700">RAIN (%)</text>
+    <text x="144" y="192" text-anchor="end" fill="#cedaea" font-size="9.5" font-weight="700">Max 75%</text>
+    <line x1="26" y1="256" x2="144" y2="256" stroke="#2e446a"/>
+    <rect x="28" y="246" width="7" height="10" rx="2" fill="#4084c4"/>
+    <rect x="39" y="242" width="7" height="14" rx="2" fill="#4084c4"/>
+    <rect x="50" y="232" width="7" height="24" rx="2" fill="#4084c4"/>
+    <rect x="61" y="218" width="7" height="38" rx="2" fill="#48b0f6"/>
+    <rect x="72" y="212" width="7" height="44" rx="2" fill="#48b0f6"/>
+    <rect x="83" y="220" width="7" height="36" rx="2" fill="#48b0f6"/>
+    <rect x="94" y="234" width="7" height="22" rx="2" fill="#4084c4"/>
+    <rect x="105" y="244" width="7" height="12" rx="2" fill="#4084c4"/>
+    <rect x="116" y="250" width="7" height="6" rx="2" fill="#4084c4"/>
+    <text x="26" y="272" fill="#8ea6c8" font-size="8.5">22h</text>
+    <text x="85" y="272" text-anchor="middle" fill="#8ea6c8" font-size="8.5">04h</text>
+    <text x="144" y="272" text-anchor="end" fill="#8ea6c8" font-size="8.5">09h</text>
+
+    <text x="20" y="308" fill="#8ea6c8" font-size="9.5" font-weight="700">21/12</text>
+    <circle cx="96" cy="304" r="2.5" fill="#2e446a"/>
+    <circle cx="106" cy="304" r="3.5" fill="#cedaea"/>
+    <circle cx="116" cy="304" r="2.5" fill="#2e446a"/>
+    <circle cx="126" cy="304" r="2.5" fill="#2e446a"/>
+    <circle cx="136" cy="304" r="2.5" fill="#2e446a"/>
+    <circle cx="146" cy="304" r="2.5" fill="#2e446a"/>
+  </g>
+
+  <!-- SCREEN 3: Air, UV & Pollen (Storm/Slate Theme) -->
+  <g transform="translate(766, 32)" class="t-sans">
+    <rect x="0" y="0" width="170" height="336" rx="22" fill="url(#bezel)" stroke="#3b537d" stroke-width="1.5"/>
+    <rect x="10" y="14" width="150" height="308" rx="14" fill="url(#stormSky)"/>
+
+    <text x="20" y="34" fill="#dce6f0" font-size="11" font-weight="700">London</text>
+    <circle cx="104" cy="30" r="2.8" fill="#40d07c" class="pulse"/>
+    <text x="150" y="34" text-anchor="end" fill="#dce6f0" font-size="11" font-weight="700">14:25</text>
+    <text x="20" y="54" fill="#58bcf2" font-size="10.5" font-weight="800">AIR, UV &amp; POLLEN</text>
+
+    <!-- EAQI Card -->
+    <rect x="18" y="64" width="134" height="94" rx="9" fill="#18263c" stroke="#405c7c"/>
+    <text x="26" y="80" fill="#a2bad2" font-size="9" font-weight="700">EAQI</text>
+    <text x="144" y="80" text-anchor="end" fill="#f5c840" font-size="9.5" font-weight="700">UV 4.2</text>
+    <text x="26" y="112" fill="#dce6f0" font-size="24" font-weight="800">24</text>
+    <text x="144" y="110" text-anchor="end" fill="#a8da48" font-size="13" font-weight="700">Fair</text>
+
+    <rect x="26" y="122" width="21" height="6" rx="3" fill="#40d07c"/>
+    <rect x="50" y="122" width="21" height="6" rx="3" fill="#f5cc40"/>
+    <rect x="74" y="122" width="21" height="6" rx="3" fill="#f58438"/>
+    <rect x="98" y="122" width="21" height="6" rx="3" fill="#ea4c58"/>
+    <rect x="122" y="122" width="21" height="6" rx="3" fill="#b655d6"/>
+    <circle cx="56" cy="125" r="4.5" fill="#ffffff" stroke="#18263c" stroke-width="1.5"/>
+    <text x="26" y="146" fill="#a2bad2" font-size="9">PM2.5: 6.4 µg/m³</text>
+
+    <!-- Pollen Card -->
+    <rect x="18" y="166" width="134" height="116" rx="9" fill="#18263c" stroke="#405c7c"/>
+    <text x="26" y="182" fill="#a2bad2" font-size="9" font-weight="700">POLLEN</text>
+    <text x="144" y="183" text-anchor="end" fill="#f5c840" font-size="10.5" font-weight="700">Moderate</text>
+
+    <text x="26" y="205" fill="#dce6f0" font-size="9.5" font-weight="700">Grass</text>
+    <text x="144" y="205" text-anchor="end" fill="#a2bad2" font-size="9">42</text>
+    <rect x="26" y="210" width="118" height="5" rx="2.5" fill="#405c7c"/>
+    <rect x="26" y="210" width="52" height="5" rx="2.5" fill="#f5c840"/>
+
+    <text x="26" y="234" fill="#dce6f0" font-size="9.5" font-weight="700">Birch</text>
+    <text x="144" y="234" text-anchor="end" fill="#a2bad2" font-size="9">14</text>
+    <rect x="26" y="239" width="118" height="5" rx="2.5" fill="#405c7c"/>
+    <rect x="26" y="239" width="22" height="5" rx="2.5" fill="#f5c840"/>
+
+    <text x="26" y="263" fill="#dce6f0" font-size="9.5" font-weight="700">Alder</text>
+    <text x="144" y="263" text-anchor="end" fill="#a2bad2" font-size="9">4</text>
+    <rect x="26" y="268" width="118" height="5" rx="2.5" fill="#405c7c"/>
+    <rect x="26" y="268" width="10" height="5" rx="2.5" fill="#40d07c"/>
+
+    <text x="20" y="308" fill="#a2bad2" font-size="9.5" font-weight="700">21/12</text>
+    <circle cx="96" cy="304" r="2.5" fill="#405c7c"/>
+    <circle cx="106" cy="304" r="2.5" fill="#405c7c"/>
+    <circle cx="116" cy="304" r="2.5" fill="#405c7c"/>
+    <circle cx="126" cy="304" r="2.5" fill="#405c7c"/>
+    <circle cx="136" cy="304" r="3.5" fill="#dce6f0"/>
+    <circle cx="146" cy="304" r="2.5" fill="#405c7c"/>
+  </g>
+</svg>

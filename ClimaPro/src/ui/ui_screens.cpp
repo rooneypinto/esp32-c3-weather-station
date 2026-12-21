@@ -11,7 +11,7 @@
 
 namespace {
 
-using i18n::tr;
+using i18n::pick;
 using ui_theme::blend565;
 using ui_theme::drawCenteredText;
 using ui_theme::drawGlassCard;
@@ -66,13 +66,14 @@ void drawPage1Hero(Arduino_GFX *gfx, const struct tm *t, bool timeValid,
                    const AppConfig &cfg, const WeatherData &weather,
                    const AirData &air, const QuakeData &quake,
                    const Theme &th, bool wifiConnected) {
+  uint8_t L = cfg.lang;
   drawSkyGradient(gfx, th);
   drawTopBar(gfx, t, timeValid, cfg, th, wifiConnected);
 
   time_t nowSec = 0;
   time(&nowSec);
   uint16_t alertCol = 0;
-  const char *alertTxt = hazard::getActiveAlert(weather, air, quake, nowSec, cfg.langEn, alertCol);
+  const char *alertTxt = hazard::getActiveAlert(weather, air, quake, nowSec, L, alertCol);
 
   int16_t iconY = alertTxt ? 60 : 68;
   uint16_t iconBg = blend565(th.bgTop, th.bgBot, (uint8_t)((iconY * 255) / 319));
@@ -90,8 +91,9 @@ void drawPage1Hero(Arduino_GFX *gfx, const struct tm *t, bool timeValid,
 
   gfx->setFont(u8g2_font_helvB14_tf);
   drawCenteredText(gfx,
-                   weather.valid ? i18n::weatherDescription(cfg.langEn, weather.weatherCode)
-                                 : tr(cfg.langEn, "Atualizando...", "Updating..."),
+                   weather.valid ? i18n::weatherDescription(L, weather.weatherCode)
+                                 : pick(L, "Updating...", "Atualizando...", "Mise à jour...",
+                                        "Actualizando...", "Lade Daten...", "Aktualiséieren..."),
                    90, alertTxt ? 156 : 172, th.text);
 
   if (alertTxt) {
@@ -104,7 +106,7 @@ void drawPage1Hero(Arduino_GFX *gfx, const struct tm *t, bool timeValid,
   gfx->setFont(u8g2_font_helvR12_tf);
   gfx->setTextColor(th.muted);
   gfx->setCursor(20, 221);
-  gfx->print(tr(cfg.langEn, "Sensação", "Feels like"));
+  gfx->print(pick(L, "Feels like", "Sensação", "Ressenti", "Sensación", "Gefühlt", "Gefillt"));
 
   char buf[20];
   if (weather.valid) {
@@ -119,7 +121,7 @@ void drawPage1Hero(Arduino_GFX *gfx, const struct tm *t, bool timeValid,
   gfx->setFont(u8g2_font_helvR12_tf);
   gfx->setTextColor(th.muted);
   gfx->setCursor(20, 272);
-  gfx->print(tr(cfg.langEn, "Máx / Mín", "High / Low"));
+  gfx->print(pick(L, "High / Low", "Máx / Mín", "Max / Min", "Máx / Mín", "Max / Min", "Max / Min"));
 
   if (weather.valid) {
     snprintf(buf, sizeof(buf), "%.0f° / %.0f°",
@@ -137,19 +139,20 @@ void drawPage1Hero(Arduino_GFX *gfx, const struct tm *t, bool timeValid,
 void drawPage2HourlyChart(Arduino_GFX *gfx, const struct tm *t, bool timeValid,
                           const AppConfig &cfg, const WeatherData &weather,
                           const Theme &th, bool wifiConnected) {
+  uint8_t L = cfg.lang;
   drawSkyGradient(gfx, th);
   drawTopBar(gfx, t, timeValid, cfg, th, wifiConnected);
 
   gfx->setFont(u8g2_font_helvB12_tf);
   gfx->setTextColor(th.accent);
   gfx->setCursor(12, 46);
-  gfx->print(tr(cfg.langEn, "PRÓXIMAS 12H", "NEXT 12 HOURS"));
+  gfx->print(pick(L, "NEXT 12 HOURS", "PRÓXIMAS 12H", "12 PROCH. H", "PRÓXIMAS 12H", "NÄCHSTE 12 STD", "NÄCHST 12H"));
 
   drawGlassCard(gfx, 10, 56, 160, 114, th);
   gfx->setFont(u8g2_font_helvB10_tf);
   gfx->setTextColor(th.muted);
   gfx->setCursor(18, 74);
-  gfx->print(tr(cfg.langEn, "TEMPERATURA", "TEMPERATURE"));
+  gfx->print(pick(L, "TEMPERATURE", "TEMPERATURA", "TEMPÉRATURE", "TEMPERATURA", "TEMPERATUR", "TEMPERATUR"));
 
   if (weather.hourlyValid) {
     float tMin = convertTemp(weather.hourTemp[0], cfg.useImperial);
@@ -199,7 +202,7 @@ void drawPage2HourlyChart(Arduino_GFX *gfx, const struct tm *t, bool timeValid,
   gfx->setFont(u8g2_font_helvB10_tf);
   gfx->setTextColor(rgb565(96, 194, 246));
   gfx->setCursor(18, 196);
-  gfx->print(tr(cfg.langEn, "CHUVA (%)", "RAIN (%)"));
+  gfx->print(pick(L, "RAIN (%)", "CHUVA (%)", "PLUIE (%)", "LLUVIA (%)", "REGEN (%)", "REEN (%)"));
 
   if (weather.hourlyValid) {
     int maxR = 0;
@@ -207,7 +210,8 @@ void drawPage2HourlyChart(Arduino_GFX *gfx, const struct tm *t, bool timeValid,
       if (weather.hourRain[i] > maxR) maxR = weather.hourRain[i];
     }
     char rBuf[14];
-    snprintf(rBuf, sizeof(rBuf), "%s %d%%", tr(cfg.langEn, "Máx", "Max"), maxR);
+    snprintf(rBuf, sizeof(rBuf), "%s %d%%",
+             pick(L, "Max", "Máx", "Max", "Máx", "Max", "Max"), maxR);
     drawRightText(gfx, rBuf, 162, 196, th.text);
 
     int16_t bx0 = 20, byBase = 266, maxH = 56;
@@ -236,19 +240,20 @@ void drawPage2HourlyChart(Arduino_GFX *gfx, const struct tm *t, bool timeValid,
 void drawPage3SolarAndAtmos(Arduino_GFX *gfx, const struct tm *t, bool timeValid,
                             const AppConfig &cfg, const WeatherData &weather,
                             const Theme &th, bool wifiConnected) {
+  uint8_t L = cfg.lang;
   drawSkyGradient(gfx, th);
   drawTopBar(gfx, t, timeValid, cfg, th, wifiConnected);
 
   gfx->setFont(u8g2_font_helvB12_tf);
   gfx->setTextColor(th.accent);
   gfx->setCursor(12, 46);
-  gfx->print(tr(cfg.langEn, "SOL & ATMOSFERA", "SUN & ATMOS"));
+  gfx->print(pick(L, "SUN & ATMOS", "SOL & ATMOSFERA", "SOLEIL & ATMOS", "SOL & ATMÓS", "SONNE & ATMOS", "SONN & ATMOS"));
 
   drawGlassCard(gfx, 10, 56, 160, 102, th);
   gfx->setFont(u8g2_font_helvB10_tf);
   gfx->setTextColor(th.muted);
   gfx->setCursor(18, 74);
-  gfx->print(tr(cfg.langEn, "NASCER / PÔR DO SOL", "SUNRISE / SUNSET"));
+  gfx->print(pick(L, "SUNRISE / SUNSET", "NASCER / PÔR DO SOL", "LEVER / COUCHER", "ALBA / OCASO", "AUF- / UNTERGANG", "SONNENOP / ËNNER"));
 
   int16_t cx = 90, cy = 122, rx = 54, ry = 30;
   for (int deg = 180; deg <= 360; deg += 4) {
@@ -276,8 +281,8 @@ void drawPage3SolarAndAtmos(Arduino_GFX *gfx, const struct tm *t, bool timeValid
   gfx->setFont(u8g2_font_helvB10_tf);
   gfx->setTextColor(th.muted);
   gfx->setCursor(18, 184);
-  gfx->print(tr(cfg.langEn, "VENTO", "WIND"));
-  drawRightText(gfx, tr(cfg.langEn, "RAJADAS", "GUSTS"), 162, 184, th.muted);
+  gfx->print(pick(L, "WIND", "VENTO", "VENT", "VIENTO", "WIND", "WAND"));
+  drawRightText(gfx, pick(L, "GUSTS", "RAJADAS", "RAFALES", "RÁFAGAS", "BÖEN", "BÖEN"), 162, 184, th.muted);
 
   gfx->setFont(u8g2_font_helvB14_tf);
   gfx->setTextColor(th.text);
@@ -294,8 +299,8 @@ void drawPage3SolarAndAtmos(Arduino_GFX *gfx, const struct tm *t, bool timeValid
   gfx->setFont(u8g2_font_helvB10_tf);
   gfx->setTextColor(th.muted);
   gfx->setCursor(18, 250);
-  gfx->print(tr(cfg.langEn, "UMIDADE", "HUMIDITY"));
-  drawRightText(gfx, tr(cfg.langEn, "PRESSÃO", "PRESSURE"), 162, 250, th.muted);
+  gfx->print(pick(L, "HUMIDITY", "UMIDADE", "HUMIDITÉ", "HUMEDAD", "FEUCHTE", "FIICHTEGK."));
+  drawRightText(gfx, pick(L, "PRESSURE", "PRESSÃO", "PRESSION", "PRESIÓN", "DRUCK", "DROCK"), 162, 250, th.muted);
 
   gfx->setFont(u8g2_font_helvB14_tf);
   gfx->setTextColor(rgb565(96, 194, 246));
@@ -313,26 +318,27 @@ void drawPage3SolarAndAtmos(Arduino_GFX *gfx, const struct tm *t, bool timeValid
 void drawPage4Hazards(Arduino_GFX *gfx, const struct tm *t, bool timeValid,
                       const AppConfig &cfg, const WeatherData &weather,
                       const QuakeData &quake, const Theme &th, bool wifiConnected) {
+  uint8_t L = cfg.lang;
   drawSkyGradient(gfx, th);
   drawTopBar(gfx, t, timeValid, cfg, th, wifiConnected);
 
   gfx->setFont(u8g2_font_helvB12_tf);
   gfx->setTextColor(th.accent);
   gfx->setCursor(12, 46);
-  gfx->print(tr(cfg.langEn, "RISCOS & ALERTAS", "HAZARDS & RISKS"));
+  gfx->print(pick(L, "HAZARDS & RISKS", "RISCOS & ALERTAS", "RISQUES & ALERTES", "RIESGOS & ALERTAS", "RISIKEN & WARN.", "RISIKEN & ALARM"));
 
   drawGlassCard(gfx, 10, 56, 160, 74, th);
   gfx->setFont(u8g2_font_helvB10_tf);
   gfx->setTextColor(th.muted);
   gfx->setCursor(18, 74);
-  gfx->print(tr(cfg.langEn, "INCÊNDIO FLOR.", "WILDFIRE RISK"));
+  gfx->print(pick(L, "WILDFIRE RISK", "INCÊNDIO FLOR.", "RISQUE INCENDIE", "INCENDIO FOR.", "WALDBRANDRISIKO", "BËSCHBRAND"));
 
   int fireScore = hazard::computeFireRisk(weather);
   uint16_t fireCol = hazard::riskLevelColor(fireScore);
   gfx->setFont(u8g2_font_helvB18_tf);
   gfx->setTextColor(fireCol);
   gfx->setCursor(18, 104);
-  gfx->print(weather.valid ? i18n::riskLevelLabel(cfg.langEn, fireScore) : "--");
+  gfx->print(weather.valid ? i18n::riskLevelLabel(L, fireScore) : "--");
 
   char scoreBuf[12];
   snprintf(scoreBuf, sizeof(scoreBuf), "%d/100", fireScore);
@@ -347,10 +353,10 @@ void drawPage4Hazards(Arduino_GFX *gfx, const struct tm *t, bool timeValid,
   gfx->setFont(u8g2_font_helvB10_tf);
   gfx->setTextColor(th.muted);
   gfx->setCursor(18, 156);
-  gfx->print(tr(cfg.langEn, "CLIMA EXTREMO", "EXTREME WEATHER"));
+  gfx->print(pick(L, "EXTREME WEATHER", "CLIMA EXTREMO", "MÉTÉO EXTRÊME", "CLIMA EXTREMO", "EXTREMWETTER", "EXTREMWIEDER"));
 
   uint16_t extCol = 0;
-  const char *extLbl = hazard::getExtremeWeatherLabel(weather, cfg.langEn, extCol);
+  const char *extLbl = hazard::getExtremeWeatherLabel(weather, L, extCol);
   gfx->setFont(u8g2_font_helvB14_tf);
   gfx->setTextColor(extCol);
   gfx->setCursor(18, 184);
@@ -361,10 +367,10 @@ void drawPage4Hazards(Arduino_GFX *gfx, const struct tm *t, bool timeValid,
   gfx->setCursor(18, 204);
   if (weather.valid) {
     gfx->printf("%s %.0f%s • %s %d%%",
-                tr(cfg.langEn, "Raj", "Gst"),
+                pick(L, "Gst", "Raj", "Raf", "Ráf", "Bö", "Bö"),
                 convertWind(weather.windGusts, cfg.useImperial),
                 windUnit(cfg.useImperial),
-                tr(cfg.langEn, "Chuv", "Rain"), weather.rainProb);
+                pick(L, "Rain", "Chuv", "Pluie", "Lluv", "Reg", "Reen"), weather.rainProb);
   } else {
     gfx->print("--");
   }
@@ -373,18 +379,18 @@ void drawPage4Hazards(Arduino_GFX *gfx, const struct tm *t, bool timeValid,
   gfx->setFont(u8g2_font_helvB10_tf);
   gfx->setTextColor(th.muted);
   gfx->setCursor(18, 238);
-  gfx->print(tr(cfg.langEn, "TERREMOTOS 500km", "QUAKES 500km"));
+  gfx->print(pick(L, "QUAKES 500km", "TERREMOTOS 500km", "SÉISMES 500km", "SISMOS 500km", "BEBEN 500km", "ÄERDBIEWEN 500km"));
 
   if (!quake.checked) {
     gfx->setFont(u8g2_font_helvB14_tf);
     gfx->setTextColor(th.muted);
     gfx->setCursor(18, 266);
-    gfx->print(tr(cfg.langEn, "Verificando...", "Checking..."));
+    gfx->print(pick(L, "Checking...", "Verificando...", "Vérification...", "Verificando...", "Prüfe...", "Iwwerpréifen..."));
   } else if (!quake.hasEvent) {
     gfx->setFont(u8g2_font_helvB14_tf);
     gfx->setTextColor(rgb565(64, 208, 124));
     gfx->setCursor(18, 266);
-    gfx->print(tr(cfg.langEn, "Sem eventos", "None nearby"));
+    gfx->print(pick(L, "None nearby", "Sem eventos", "Aucun séisme", "Sin eventos", "Keine Beben", "Keng Eventer"));
     gfx->setFont(u8g2_font_helvR10_tf);
     gfx->setTextColor(th.muted);
     gfx->setCursor(18, 284);
@@ -427,13 +433,14 @@ void drawPollenRowBig(Arduino_GFX *gfx, int16_t y, const char *name, float val, 
 void drawPage5AirAndPollen(Arduino_GFX *gfx, const struct tm *t, bool timeValid,
                            const AppConfig &cfg, const AirData &air,
                            const Theme &th, bool wifiConnected) {
+  uint8_t L = cfg.lang;
   drawSkyGradient(gfx, th);
   drawTopBar(gfx, t, timeValid, cfg, th, wifiConnected);
 
   gfx->setFont(u8g2_font_helvB12_tf);
   gfx->setTextColor(th.accent);
   gfx->setCursor(12, 46);
-  gfx->print(tr(cfg.langEn, "AR, UV & PÓLEN", "AIR, UV & POLLEN"));
+  gfx->print(pick(L, "AIR, UV & POLLEN", "AR, UV & PÓLEN", "AIR, UV & POLLEN", "AIRE, UV & POLEN", "LUFT, UV & POLLEN", "LOFT, UV & POLLEN"));
 
   drawGlassCard(gfx, 10, 56, 160, 100, th);
   gfx->setFont(u8g2_font_helvB10_tf);
@@ -454,7 +461,7 @@ void drawPage5AirAndPollen(Arduino_GFX *gfx, const struct tm *t, bool timeValid,
   else           gfx->print("--");
 
   gfx->setFont(u8g2_font_helvB14_tf);
-  drawRightText(gfx, air.valid ? i18n::aqiLabel(cfg.langEn, air.eaqi) : "--", 160, 106, ac);
+  drawRightText(gfx, air.valid ? i18n::aqiLabel(L, air.eaqi) : "--", 160, 106, ac);
 
   const uint16_t barCols[5] = {
       rgb565(64, 208, 124), rgb565(245, 204, 64), rgb565(245, 132, 56),
@@ -478,15 +485,15 @@ void drawPage5AirAndPollen(Arduino_GFX *gfx, const struct tm *t, bool timeValid,
   gfx->setFont(u8g2_font_helvB10_tf);
   gfx->setTextColor(th.muted);
   gfx->setCursor(20, 182);
-  gfx->print(tr(cfg.langEn, "PÓLEN", "POLLEN"));
+  gfx->print(pick(L, "POLLEN", "PÓLEN", "POLLEN", "POLEN", "POLLEN", "POLLEN"));
   gfx->setFont(u8g2_font_helvB12_tf);
   drawRightText(gfx,
-                air.valid ? i18n::pollenLabel(cfg.langEn, air.totalPollen) : "--",
+                air.valid ? i18n::pollenLabel(L, air.totalPollen) : "--",
                 160, 183, hazard::pollenColor(air.totalPollen));
 
-  drawPollenRowBig(gfx, 208, tr(cfg.langEn, "Gramíneas", "Grass"), air.grassPollen, th);
-  drawPollenRowBig(gfx, 239, tr(cfg.langEn, "Bétula", "Birch"),    air.birchPollen, th);
-  drawPollenRowBig(gfx, 270, tr(cfg.langEn, "Amieiro", "Alder"),   air.alderPollen, th);
+  drawPollenRowBig(gfx, 208, pick(L, "Grass", "Gramíneas", "Graminées", "Gramíneas", "Gräser", "Gras"), air.grassPollen, th);
+  drawPollenRowBig(gfx, 239, pick(L, "Birch", "Bétula", "Bouleau", "Abedul", "Birke", "Bierk"), air.birchPollen, th);
+  drawPollenRowBig(gfx, 270, pick(L, "Alder", "Amieiro", "Aulne", "Aliso", "Erle", "Ell"), air.alderPollen, th);
 
   drawFooter(gfx, t, timeValid, cfg, th, 4);
 }
@@ -494,22 +501,23 @@ void drawPage5AirAndPollen(Arduino_GFX *gfx, const struct tm *t, bool timeValid,
 void drawPage6Forecast(Arduino_GFX *gfx, const struct tm *t, bool timeValid,
                        const AppConfig &cfg, const WeatherData &weather,
                        const Theme &th, bool wifiConnected) {
+  uint8_t L = cfg.lang;
   drawSkyGradient(gfx, th);
   drawTopBar(gfx, t, timeValid, cfg, th, wifiConnected);
 
   gfx->setFont(u8g2_font_helvB12_tf);
   gfx->setTextColor(th.accent);
   gfx->setCursor(12, 46);
-  gfx->print(tr(cfg.langEn, "PRÓXIMOS DIAS", "NEXT 3 DAYS"));
+  gfx->print(pick(L, "NEXT 3 DAYS", "PRÓXIMOS DIAS", "3 PROCH. JOURS", "PRÓX. 3 DÍAS", "NÄCHSTE 3 TAGE", "NÄCHST 3 DEEG"));
 
   for (int i = 0; i < 3; i++) {
     int16_t cy = 56 + i * 80;
     drawGlassCard(gfx, 10, cy, 160, 72, th);
 
     const char *dayLabel = (i == 0)
-                               ? tr(cfg.langEn, "Amanhã", "Tomorrow")
+                               ? pick(L, "Tomorrow", "Amanhã", "Demain", "Mañana", "Morgen", "Muer")
                                : (timeValid && t != nullptr
-                                      ? i18n::weekdayName(cfg.langEn, t->tm_wday + i + 1)
+                                      ? i18n::weekdayName(L, t->tm_wday + i + 1)
                                       : (i == 1 ? "+2d" : "+3d"));
     gfx->setFont(u8g2_font_helvB12_tf);
     gfx->setTextColor(th.text);
@@ -519,8 +527,13 @@ void drawPage6Forecast(Arduino_GFX *gfx, const struct tm *t, bool timeValid,
     gfx->setFont(u8g2_font_helvR10_tf);
     gfx->setTextColor(rgb565(96, 194, 246));
     gfx->setCursor(18, cy + 54);
-    if (weather.valid) gfx->printf("%s %d%%", tr(cfg.langEn, "Chuva", "Rain"), weather.nextDays[i].rainProb);
-    else               gfx->print("--%");
+    if (weather.valid) {
+      gfx->printf("%s %d%%",
+                  pick(L, "Rain", "Chuva", "Pluie", "Lluvia", "Regen", "Reen"),
+                  weather.nextDays[i].rainProb);
+    } else {
+      gfx->print("--%");
+    }
 
     ui_icons::drawWeatherIcon(gfx, 100, cy + 34, weather.nextDays[i].weatherCode, true, th.cardBg, true);
 
@@ -574,26 +587,27 @@ void drawSplash(Arduino_GFX *gfx, const AppConfig &cfg, const WeatherData &weath
 }
 
 void drawSetupAPScreen(Arduino_GFX *gfx, const AppConfig &cfg, const WeatherData &weather) {
+  uint8_t L = cfg.lang;
   Theme th = ui_theme::getTheme(weather);
   drawSkyGradient(gfx, th);
   gfx->setFont(u8g2_font_helvB14_tf);
-  drawCenteredText(gfx, tr(cfg.langEn, "MODO WI-FI", "WI-FI SETUP"), 90, 56, th.accent);
+  drawCenteredText(gfx, pick(L, "WI-FI SETUP", "MODO WI-FI", "CONFIG WI-FI", "CONFIG WI-FI", "WLAN-SETUP", "WLAN-SETUP"), 90, 56, th.accent);
 
   drawGlassCard(gfx, 10, 74, 160, 102, th);
   gfx->setFont(u8g2_font_helvR10_tf);
-  drawCenteredText(gfx, tr(cfg.langEn, "1. Conecte o celular:", "1. Connect phone:"), 90, 100, th.muted);
+  drawCenteredText(gfx, pick(L, "1. Connect phone:", "1. Conecte o celular:", "1. Connecter tél.:", "1. Conectar móvil:", "1. Handy verbinden:", "1. Handy verbannen:"), 90, 100, th.muted);
   gfx->setFont(u8g2_font_helvB12_tf);
   drawCenteredText(gfx, "ClimaPro-Setup", 90, 128, th.text);
   gfx->setFont(u8g2_font_helvR10_tf);
-  drawCenteredText(gfx, tr(cfg.langEn, "(rede aberta)", "(open network)"), 90, 154, th.muted);
+  drawCenteredText(gfx, pick(L, "(open network)", "(rede aberta)", "(réseau ouvert)", "(red abierta)", "(offenes Netz)", "(oppent Netz)"), 90, 154, th.muted);
 
   drawGlassCard(gfx, 10, 188, 160, 94, th);
   gfx->setFont(u8g2_font_helvR10_tf);
-  drawCenteredText(gfx, tr(cfg.langEn, "2. Abra no navegador:", "2. Open browser:"), 90, 214, th.muted);
+  drawCenteredText(gfx, pick(L, "2. Open browser:", "2. Abra no navegador:", "2. Ouvrir navigateur:", "2. Abrir navegador:", "2. Browser öffnen:", "2. Browser opmaachen:"), 90, 214, th.muted);
   gfx->setFont(u8g2_font_helvB14_tf);
   drawCenteredText(gfx, "192.168.4.1", 90, 246, rgb565(72, 208, 124));
   gfx->setFont(u8g2_font_helvR10_tf);
-  drawCenteredText(gfx, tr(cfg.langEn, "Configure sua rede", "Configure Wi-Fi"), 90, 270, th.muted);
+  drawCenteredText(gfx, pick(L, "Configure Wi-Fi", "Configure sua rede", "Configurer Wi-Fi", "Configurar Wi-Fi", "WLAN einrichten", "WLAN ariichten"), 90, 270, th.muted);
 }
 
 void drawToast(Arduino_GFX *gfx, const WeatherData &weather, const char *msg) {

@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ClimaPro — Interactive ESP32-C3 Weather Station Simulator</title>
+  <meta name="description" content="Interactive browser simulator for ClimaPro, an open-source ESP32-C3 1.47-inch IPS weather, air quality, pollen, and hazard monitoring station.">
+  <style>
+    :root {
+      --bg: #070d1f;
+      --card: #111c36;
+      --border: #253b66;
+      --text: #e6eef8;
+      --muted: #8ea9cf;
+      --accent: #5cbaf2;
+      --green: #40d07c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+      background: radial-gradient(circle at 18% 12%, #132854 0%, var(--bg) 52%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    header {
+      max-width: 1060px;
+      margin: 0 auto;
+      padding: 28px 20px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px var(--green); }
+    h1 { margin: 0; font-size: 22px; letter-spacing: -0.3px; }
+    .subtitle { font-size: 13px; color: var(--muted); }
+    .nav-links { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn-link {
+      text-decoration: none;
+      color: var(--text);
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .btn-link.primary { background: #1e6cd9; border-color: #3c89f5; }
+    main {
+      max-width: 1060px;
+      margin: 0 auto;
+      padding: 18px 20px 48px;
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 28px;
+      align-items: start;
+    }
+    @media (max-width: 820px) {
+      main { grid-template-columns: 1fr; justify-items: center; }
+    }
+    .device-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+    .bezel {
+      width: 244px;
+      padding: 18px 14px 20px;
+      border-radius: 30px;
+      background: linear-gradient(145deg, #273754, #10192b);
+      border: 2px solid #3a527c;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.12);
+      position: relative;
+    }
+    canvas#lcd {
+      width: 212px;
+      height: 377px;
+      border-radius: 16px;
+      display: block;
+      background: #080e22;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,0.08);
+      cursor: pointer;
+    }
+    .hw-label {
+      text-align: center;
+      margin-top: 10px;
+      font-size: 11px;
+      letter-spacing: 0.8px;
+      color: #7c97bc;
+      text-transform: uppercase;
+    }
+    .boot-btn {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid #35507c;
+      background: #172747;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .boot-btn:hover { background: #1f345d; }
+    .panel {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--accent);
+    }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    button.chip {
+      padding: 8px 12px;
+      border-radius: 9px;
+      border: 1px solid #2e4875;
+      background: #182747;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.chip.active { background: #2ea86a; border-color: #46c884; color: #06170f; }
+    button.chip:hover:not(.active) { background: #223763; }
+    .city-row { display: flex; gap: 8px; margin-top: 10px; }
+    input[type="text"] {
+      flex: 1;
+      padding: 10px 12px;
+      border-radius: 9px;
+      border: 1px solid #35507c;
+      background: #0b1429;
+      color: var(--text);
+      font-size: 14px;
+    }
+    .status { font-size: 12px; color: var(--muted); margin-top: 8px; min-height: 16px; }
+    footer {
+      text-align: center;
+      padding: 20px;
+      font-size: 12.5px;
+      color: var(--muted);
+      border-top: 1px solid rgba(255,255,255,0.06);
+    }
+    footer a { color: var(--accent); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="dot"></div>
+      <div>
+        <h1>ClimaPro Simulator</h1>
+        <div class="subtitle">Waveshare ESP32-C3-LCD-1.47 · Live 180×320 ST7789 Preview</div>
+      </div>
+    </div>
+    <div class="nav-links">
+      <a class="btn-link" href="https://github.com/rooneypinto/esp32-c3-weather-station">GitHub Repo</a>
+      <a class="btn-link primary" href="https://github.com/rooneypinto/esp32-c3-weather-station/releases/latest">Download Firmware (.bin)</a>
+    </div>
+  </header>
+
+  <main>
+    <div class="device-wrap">
+      <div class="bezel">
+        <canvas id="lcd" width="180" height="320" title="Click to advance screen"></canvas>
+        <div class="hw-label">ESP32-C3 · 1.47&quot; IPS</div>
+      </div>
+      <button class="boot-btn" id="bootBtn">BOOT Button (Next Screen)</button>
+    </div>
+
+    <div class="panel">
+      <div class="card">
+        <h2>Screens (6 Views)</h2>
+        <div class="btn-row" id="pageBtns"></div>
+        <div class="btn-row" style="margin-top:10px">
+          <button class="chip active" id="autoBtn">Auto-Rotate: ON</button>
+          <button class="chip" id="unitBtn">Units: °C · km/h</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Language (6 Languages)</h2>
+        <div class="btn-row" id="langBtns"></div>
+      </div>
+
+      <div class="card">
+        <h2>Live City Weather (Open-Meteo API)</h2>
+        <div class="city-row">
+          <input type="text" id="cityInput" placeholder="Try: Lisbon, Luxembourg, Tokyo, New York...">
+          <button class="chip active" id="fetchBtn">Fetch Live</button>
+        </div>
+        <div class="status" id="statusMsg">Showing demo data — enter any city to pull live Open-Meteo weather &amp; air quality.</div>
+      </div>
+
+      <div class="card">
+        <h2>Condition &amp; Alert Presets</h2>
+        <div class="btn-row" id="presetBtns"></div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    Made using AI agents, supervised by <a href="https://github.com/rooneypinto">Rooney Pinto</a> ·
+    <a href="https://github.com/rooneypinto/esp32-c3-weather-station/blob/main/LICENSE">MIT License</a> ·
+    Powered by <a href="https://open-meteo.com/">Open-Meteo</a> &amp; <a href="https://earthquake.usgs.gov/">USGS</a>
+  </footer>
+
+  <script>
+    const LANGS = ["EN", "PT", "FR", "ES", "DE", "LB"];
+    const STR = {
+      feels: ["Feels like", "Sensação", "Ressenti", "Sensación", "Gefühlt", "Gefillt"],
+      hilo: ["High / Low", "Máx / Mín", "Max / Min", "Máx / Mín", "Max / Min", "Max / Min"],
+      next12: ["NEXT 12 HOURS", "PRÓXIMAS 12H", "12 PROCH. H", "PRÓXIMAS 12H", "NÄCHSTE 12 STD", "NÄCHST 12H"],
+      temp: ["TEMPERATURE", "TEMPERATURA", "TEMPÉRATURE", "TEMPERATURA", "TEMPERATUR", "TEMPERATUR"],
+      rain: ["RAIN (%)", "CHUVA (%)", "PLUIE (%)", "LLUVIA (%)", "REGEN (%)", "REEN (%)"],
+      sunAtmos: ["SUN & ATMOS", "SOL & ATMOSFERA", "SOLEIL & ATMOS", "SOL & ATMÓS", "SONNE & ATMOS", "SONN & ATMOS"],
+      hazards: ["HAZARDS & RISKS", "RISCOS & ALERTAS", "RISQUES & ALERTES", "RIESGOS & ALERTAS", "RISIKEN & WARN.", "RISIKEN & ALARM"],
+      fire: ["WILDFIRE RISK", "INCÊNDIO FLOR.", "RISQUE INCENDIE", "INCENDIO FOR.", "WALDBRANDRISIKO", "BËSCHBRAND"],
+      extW: ["EXTREME WEATHER", "CLIMA EXTREMO", "MÉTÉO EXTRÊME", "CLIMA EXTREMO", "EXTREMWETTER", "EXTREMWIEDER"],
+      quakes: ["QUAKES 500km", "TERREMOTOS 500km", "SÉISMES 500km", "SISMOS 500km", "BEBEN 500km", "ÄERDBIEWEN 500km"],
+      airTitle: ["AIR, UV & POLLEN", "AR, UV & PÓLEN", "AIR, UV & POLLEN", "AIRE, UV & POLEN", "LUFT, UV & POLLEN", "LOFT, UV & POLLEN"],
+      next3: ["NEXT 3 DAYS", "PRÓXIMOS DIAS", "3 PROCH. JOURS", "PRÓX. 3 DÍAS", "NÄCHSTE 3 TAGE", "NÄCHST 3 DEEG"],
+      tomorrow: ["Tomorrow", "Amanhã", "Demain", "Mañana", "Morgen", "Muer"],
+      days: [
+        ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],
+        ["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"],
+        ["Dim","Lun","Mar","Mer","Jeu","Ven","Sam"],
+        ["Dom","Lun","Mar","Mié","Jue","Vie","Sáb"],
+        ["So","Mo","Di","Mi","Do","Fr","Sa"],
+        ["Son","Méi","Dën","Mët","Don","Fre","Sam"]
+      ]
+    };
+
+    const state = {
+      page: 0,
+      lang: 0,
+      imperial: false,
+      autoRotate: true,
+      city: "London",
+      isDay: true,
+      code: 2,
+      temp: 22.4,
+      feels: 21.8,
+      tMax: 25,
+      tMin: 14,
+      humidity: 54,
+      wind: 14,
+      gusts: 26,
+      pressure: 1016,
+      sunrise: "06:42",
+      sunset: "20:15",
+      hourTemp: [19,20,21,22,24,25,24,23,21,19,17,16],
+      hourRain: [5,10,15,20,35,65,75,55,30,15,10,5],
+      eaqi: 24,
+      pm25: 6.4,
+      uv: 4.2,
+      pollen: [42, 14, 4],
+      fireScore: 22,
+      alert: "HIGH POLLEN",
+      alertCol: "#f59434",
+      quake: null,
+      forecast: [
+        { code: 1, max: 24, min: 13, rain: 10 },
+        { code: 61, max: 19, min: 12, rain: 75 },
+        { code: 0, max: 23, min: 14, rain: 5 }
+      ]
+    };
+
+    const PRESETS = [
+      { name: "Sunny Day", apply: () => Object.assign(state, { isDay: true, code: 0, temp: 24.5, feels: 24.1, tMax: 26, tMin: 15, gusts: 18, fireScore: 28, alert: null, quake: null }) },
+      { name: "Night Clear", apply: () => Object.assign(state, { isDay: false, code: 0, temp: 14.2, feels: 13.6, tMax: 22, tMin: 11, gusts: 12, fireScore: 10, alert: null, quake: null }) },
+      { name: "Storm Alert", apply: () => Object.assign(state, { isDay: true, code: 95, temp: 17.8, feels: 16.5, tMax: 20, tMin: 13, gusts: 68, fireScore: 8, alert: "STORM ALERT", alertCol: "#ea4c58", quake: null }) },
+      { name: "Wildfire Risk", apply: () => Object.assign(state, { isDay: true, code: 0, temp: 36.4, feels: 38.2, tMax: 38, tMin: 22, humidity: 18, gusts: 48, fireScore: 88, alert: "FIRE RISK", alertCol: "#f57c30", quake: null }) },
+      { name: "Quake Alert", apply: () => Object.assign(state, { isDay: false, code: 2, temp: 19.0, feels: 18.5, gusts: 22, fireScore: 16, alert: "QUAKE ALERT", alertCol: "#ea4c58", quake: { mag: 4.6, place: "32 km SW of Lisbon" } }) }
+    ];
+
+    const cv = document.getElementById("lcd");
+    const ctx = cv.getContext("2d");
+
+    function c2u(c) { return state.imperial ? (c * 9 / 5 + 32) : c; }
+    function w2u(k) { return state.imperial ? (k * 0.621371) : k; }
+    function wUnit() { return state.imperial ? "mph" : "km/h"; }
+
+    function getTheme() {
+      if (!state.isDay) return { top: "#080e22", bot: "#14223e", card: "#101c34", border: "#2e446a", text: "#cedaea", muted: "#8ea6c8", accent: "#5cbaf2" };
+      if (state.code <= 1) return { top: "#14569c", bot: "#3086c0", card: "#164c88", border: "#529ed4", text: "#eaf0f6", muted: "#c0def4", accent: "#f5ce58" };
+      if (state.code <= 48) return { top: "#263648", bot: "#445c74", card: "#223244", border: "#607892", text: "#e4ecf4", muted: "#b6c8da", accent: "#7ac6f4" };
+      return { top: "#121c2e", bot: "#243852", card: "#18263c", border: "#405c7c", text: "#dce6f0", muted: "#a2bad2", accent: "#58bcf2" };
+    }
+
+    function roundRect(x, y, w, h, r, fill, stroke) {
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, r);
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1; ctx.stroke(); }
+    }
+
+    function drawFrame() {
+      const th = getTheme();
+      const L = state.lang;
+      const g = ctx.createLinearGradient(0, 0, 0, 320);
+      g.addColorStop(0, th.top); g.addColorStop(1, th.bot);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 180, 320);
+
+      // Top bar
+      ctx.fillStyle = th.text;
+      ctx.font = "700 13px -apple-system, sans-serif";
+      ctx.textAlign = "left";
+      ctx.fillText(state.city.slice(0, 10), 12, 23);
+      ctx.beginPath(); ctx.arc(116, 17, 3, 0, Math.PI * 2); ctx.fillStyle = "#48d07c"; ctx.fill();
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, "0");
+      const mm = String(now.getMinutes()).padStart(2, "0");
+      ctx.fillStyle = th.text; ctx.textAlign = "right";
+      ctx.fillText(`${hh}:${mm}`, 168, 23);
+
+      // Page content
+      if (state.page === 0) drawP1(th, L);
+      else if (state.page === 1) drawP2(th, L);
+      else if (state.page === 2) drawP3(th, L);
+      else if (state.page === 3) drawP4(th, L);
+      else if (state.page === 4) drawP5(th, L);
+      else drawP6(th, L);
+
+      // Footer
+      ctx.fillStyle = th.muted;
+      ctx.font = "700 10px -apple-system, sans-serif";
+      ctx.textAlign = "left";
+      const dd = String(now.getDate()).padStart(2, "0");
+      const mo = String(now.getMonth() + 1).padStart(2, "0");
+      ctx.fillText(`${dd}/${mo}${state.autoRotate ? "" : " ||"}`, 12, 312);
+      for (let i = 0; i < 6; i++) {
+        ctx.beginPath();
+        ctx.arc(114 + i * 11, 308, state.page === i ? 4 : 3, 0, Math.PI * 2);
+        ctx.fillStyle = state.page === i ? th.text : th.border;
+        ctx.fill();
+      }
+    }
+
+    function drawP1(th, L) {
+      const hasA = !!state.alert;
+      ctx.beginPath();
+      ctx.arc(90, hasA ? 60 : 68, 14, 0, Math.PI * 2);
+      ctx.fillStyle = state.isDay ? "#f6d65c" : "#eedc9a";
+      ctx.fill();
+      ctx.fillStyle = th.text;
+      ctx.textAlign = "center";
+      ctx.font = "800 34px -apple-system, sans-serif";
+      ctx.fillText(`${c2u(state.temp).toFixed(1)}°`, 90, hasA ? 130 : 142);
+      ctx.font = "700 14px -apple-system, sans-serif";
+      ctx.fillText(state.code >= 95 ? "Thunderstorm" : state.code === 0 ? "Clear Sky" : "Partly Cloudy", 90, hasA ? 154 : 170);
+
+      if (hasA) {
+        roundRect(16, 164, 148, 22, 11, state.alertCol);
+        ctx.fillStyle = "#0c121e"; ctx.font = "800 10px -apple-system, sans-serif";
+        ctx.fillText(state.alert, 90, 179);
+      }
+
+      roundRect(10, 194, 160, 44, 11, th.card, th.border);
+      ctx.textAlign = "left"; ctx.fillStyle = th.muted; ctx.font = "500 12px -apple-system, sans-serif";
+      ctx.fillText(STR.feels[L], 20, 220);
+      ctx.textAlign = "right"; ctx.fillStyle = th.text; ctx.font = "700 14px -apple-system, sans-serif";
+      ctx.fillText(`${c2u(state.feels).toFixed(1)}°`, 160, 221);
+
+      roundRect(10, 245, 160, 44, 11, th.card, th.border);
+      ctx.textAlign = "left"; ctx.fillStyle = th.muted; ctx.font = "500 12px -apple-system, sans-serif";
+      ctx.fillText(STR.hilo[L], 20, 271);
+      ctx.textAlign = "right"; ctx.fillStyle = th.accent; ctx.font = "700 14px -apple-system, sans-serif";
+      ctx.fillText(`${Math.round(c2u(state.tMax))}° / ${Math.round(c2u(state.tMin))}°`, 160, 272);
+    }
+
+    function drawP2(th, L) {
+      ctx.textAlign = "left"; ctx.fillStyle = th.accent; ctx.font = "700 12px -apple-system, sans-serif";
+      ctx.fillText(STR.next12[L], 12, 46);
+      roundRect(10, 56, 160, 114, 11, th.card, th.border);
+      ctx.fillStyle = th.muted; ctx.font = "700 10px -apple-system, sans-serif";
+      ctx.fillText(STR.temp[L], 18, 74);
+      const vals = state.hourTemp.map(c2u);
+      const mn = Math.min(...vals), mx = Math.max(...vals), sp = Math.max(1, mx - mn);
+      ctx.textAlign = "right"; ctx.fillStyle = th.text;
+      ctx.fillText(`${Math.round(mn)}°–${Math.round(mx)}°`, 162, 74);
+      ctx.strokeStyle = "#f5c64c"; ctx.lineWidth = 2; ctx.beginPath();
+      vals.forEach((v, i) => {
+        const px = 20 + (i * 140) / 11;
+        const py = 142 - ((v - mn) / sp) * 54;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      });
+      ctx.stroke();
+
+      roundRect(10, 178, 160, 112, 11, th.card, th.border);
+      ctx.textAlign = "left"; ctx.fillStyle = "#60c2f6"; ctx.fillText(STR.rain[L], 18, 196);
+      ctx.textAlign = "right"; ctx.fillStyle = th.text; ctx.fillText(`Max ${Math.max(...state.hourRain)}%`, 162, 196);
+      state.hourRain.forEach((r, i) => {
+        const bh = Math.max(r > 0 ? 3 : 0, (r * 56) / 100);
+        if (bh > 0) roundRect(20 + i * 12, 266 - bh, 8, bh, 2, r >= 60 ? "#48b0f6" : "#4084c4");
+      });
+    }
+
+    function drawP3(th, L) {
+      ctx.textAlign = "left"; ctx.fillStyle = th.accent; ctx.font = "700 12px -apple-system, sans-serif";
+      ctx.fillText(STR.sunAtmos[L], 12, 46);
+      roundRect(10, 56, 160, 102, 11, th.card, th.border);
+      ctx.strokeStyle = th.border; ctx.lineWidth = 2; ctx.beginPath();
+      ctx.ellipse(90, 122, 54, 30, 0, Math.PI, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(90, 92, 5, 0, Math.PI * 2); ctx.fillStyle = "#f5ce4c"; ctx.fill();
+      ctx.font = "700 14px -apple-system, sans-serif"; ctx.fillStyle = "#f5ce58"; ctx.fillText(state.sunrise, 18, 146);
+      ctx.textAlign = "right"; ctx.fillStyle = "#f28e52"; ctx.fillText(state.sunset, 162, 146);
+
+      roundRect(10, 166, 160, 58, 11, th.card, th.border);
+      ctx.textAlign = "left"; ctx.fillStyle = th.muted; ctx.font = "700 10px -apple-system, sans-serif";
+      ctx.fillText("WIND", 18, 184); ctx.textAlign = "right"; ctx.fillText("GUSTS", 162, 184);
+      ctx.textAlign = "left"; ctx.fillStyle = th.text; ctx.font = "700 14px -apple-system, sans-serif";
+      ctx.fillText(`${Math.round(w2u(state.wind))} ${wUnit()}`, 18, 210);
+      ctx.textAlign = "right"; ctx.fillStyle = th.accent;
+      ctx.fillText(`${Math.round(w2u(state.gusts))} ${wUnit()}`, 162, 210);
+
+      roundRect(10, 232, 160, 58, 11, th.card, th.border);
+      ctx.textAlign = "left"; ctx.fillStyle = th.muted; ctx.font = "700 10px -apple-system, sans-serif";
+      ctx.fillText("HUMIDITY", 18, 250); ctx.textAlign = "right"; ctx.fillText("PRESSURE", 162, 250);
+      ctx.textAlign = "left"; ctx.fillStyle = "#60c2f6"; ctx.font = "700 14px -apple-system, sans-serif";
+      ctx.fillText(`${state.humidity}%`, 18, 276);
+      ctx.textAlign = "right"; ctx.fillStyle = th.text;
+      ctx.fillText(`${Math.round(state.pressure)} hPa`, 162, 276);
+    }
+
+    function drawP4(th, L) {
+      ctx.textAlign = "left"; ctx.fillStyle = th.accent; ctx.font = "700 12px -apple-system, sans-serif";
+      ctx.fillText(STR.hazards[L], 12, 46);
+      roundRect(10, 56, 160, 74, 11, th.card, th.border);
+      ctx.fillStyle = th.muted; ctx.font = "700 10px -apple-system, sans-serif"; ctx.fillText(STR.fire[L], 18, 74);
+      const fc = state.fireScore >= 80 ? "#ea4c58" : state.fireScore >= 55 ? "#f58438" : "#40d07c";
+      ctx.fillStyle = fc; ctx.font = "800 18px -apple-system, sans-serif";
+      ctx.fillText(state.fireScore >= 80 ? "Extreme" : state.fireScore >= 55 ? "High" : "Low", 18, 102);
+      ctx.textAlign = "right"; ctx.fillStyle = th.muted; ctx.font = "500 10px -apple-system, sans-serif";
+      ctx.fillText(`${state.fireScore}/100`, 162, 102);
+      roundRect(18, 114, 144, 6, 3, th.border);
+      roundRect(18, 114, Math.max(8, (state.fireScore * 144) / 100), 6, 3, fc);
+
+      roundRect(10, 138, 160, 74, 11, th.card, th.border);
+      ctx.textAlign = "left"; ctx.fillStyle = th.muted; ctx.font = "700 10px -apple-system, sans-serif";
+      ctx.fillText(STR.extW[L], 18, 156);
+      ctx.fillStyle = state.alert ? state.alertCol : "#40d07c"; ctx.font = "700 14px -apple-system, sans-serif";
+      ctx.fillText(state.alert || "Normal", 18, 184);
+
+      roundRect(10, 220, 160, 70, 11, th.card, th.border);
+      ctx.fillStyle = th.muted; ctx.font = "700 10px -apple-system, sans-serif"; ctx.fillText(STR.quakes[L], 18, 238);
+      if (state.quake) {
+        ctx.fillStyle = "#ea4c58"; ctx.font = "800 18px -apple-system, sans-serif";
+        ctx.fillText(`M ${state.quake.mag.toFixed(1)}`, 18, 266);
+        ctx.fillStyle = th.muted; ctx.font = "500 10px -apple-system, sans-serif";
+        ctx.fillText(state.quake.place.slice(0, 18), 18, 282);
+      } else {
+        ctx.fillStyle = "#40d07c"; ctx.font = "700 14px -apple-system, sans-serif";
+        ctx.fillText("None nearby", 18, 266);
+        ctx.fillStyle = th.muted; ctx.font = "500 10px -apple-system, sans-serif";
+        ctx.fillText("USGS (M>=2.5 / 30d)", 18, 282);
+      }
+    }
+
+    function drawP5(th, L) {
+      ctx.textAlign = "left"; ctx.fillStyle = th.accent; ctx.font = "700 12px -apple-system, sans-serif";
+      ctx.fillText(STR.airTitle[L], 12, 46);
+      roundRect(10, 56, 160, 100, 11, th.card, th.border);
+      ctx.fillStyle = th.muted; ctx.font = "700 10px -apple-system, sans-serif"; ctx.fillText("EAQI", 20, 74);
+      ctx.textAlign = "right"; ctx.fillStyle = "#f5c840"; ctx.fillText(`UV ${state.uv.toFixed(1)}`, 160, 74);
+      ctx.textAlign = "left"; ctx.fillStyle = th.text; ctx.font = "800 24px -apple-system, sans-serif";
+      ctx.fillText(`${state.eaqi}`, 20, 108);
+      ctx.textAlign = "right"; ctx.fillStyle = "#40d07c"; ctx.font = "700 14px -apple-system, sans-serif";
+      ctx.fillText(state.eaqi <= 20 ? "Good" : "Fair", 160, 106);
+      ["#40d07c","#f5cc40","#f58438","#ea4c58","#b655d6"].forEach((c, i) => roundRect(20 + i * 28, 120, 26, 7, 3, c));
+      ctx.beginPath(); ctx.arc(20 + Math.min(136, (state.eaqi * 138) / 100), 123, 5, 0, Math.PI * 2); ctx.fillStyle = "#fff"; ctx.fill();
+      ctx.textAlign = "left"; ctx.fillStyle = th.muted; ctx.font = "500 10px -apple-system, sans-serif";
+      ctx.fillText(`PM2.5: ${state.pm25.toFixed(1)} µg/m³`, 20, 148);
+
+      roundRect(10, 164, 160, 126, 11, th.card, th.border);
+      ctx.fillStyle = th.muted; ctx.font = "700 10px -apple-system, sans-serif"; ctx.fillText("POLLEN", 20, 182);
+      ["Grass", "Birch", "Alder"].forEach((n, idx) => {
+        const y = 208 + idx * 31;
+        ctx.textAlign = "left"; ctx.fillStyle = th.text; ctx.fillText(n, 20, y);
+        ctx.textAlign = "right"; ctx.fillStyle = th.muted; ctx.fillText(String(Math.round(state.pollen[idx])), 160, y);
+        roundRect(20, y + 5, 140, 6, 3, th.border);
+        roundRect(20, y + 5, Math.max(8, Math.min(140, state.pollen[idx] * 1.4)), 6, 3, state.pollen[idx] >= 50 ? "#f58438" : "#f5c840");
+      });
+    }
+
+    function drawP6(th, L) {
+      ctx.textAlign = "left"; ctx.fillStyle = th.accent; ctx.font = "700 12px -apple-system, sans-serif";
+      ctx.fillText(STR.next3[L], 12, 46);
+      const today = new Date().getDay();
+      state.forecast.forEach((d, i) => {
+        const cy = 56 + i * 80;
+        roundRect(10, cy, 160, 72, 11, th.card, th.border);
+        ctx.textAlign = "left"; ctx.fillStyle = th.text; ctx.font = "700 12px -apple-system, sans-serif";
+        ctx.fillText(i === 0 ? STR.tomorrow[L] : STR.days[L][(today + i + 1) % 7], 18, cy + 28);
+        ctx.fillStyle = "#60c2f6"; ctx.font = "500 10px -apple-system, sans-serif";
+        ctx.fillText(`Rain ${d.rain}%`, 18, cy + 54);
+        ctx.textAlign = "right"; ctx.fillStyle = th.text; ctx.font = "700 14px -apple-system, sans-serif";
+        ctx.fillText(`${Math.round(c2u(d.max))}°`, 160, cy + 30);
+        ctx.fillStyle = th.muted; ctx.font = "500 12px -apple-system, sans-serif";
+        ctx.fillText(`${Math.round(c2u(d.min))}°`, 160, cy + 56);
+      });
+    }
+
+    // Wire UI controls
+    const pageNames = ["1 Now", "2 12h", "3 Sun", "4 Hazards", "5 Air", "6 3-Day"];
+    const pageBtns = document.getElementById("pageBtns");
+    function renderControls() {
+      pageBtns.innerHTML = "";
+      pageNames.forEach((lbl, i) => {
+        const b = document.createElement("button");
+        b.className = "chip" + (state.page === i ? " active" : "");
+        b.textContent = lbl;
+        b.onclick = () => { state.page = i; renderControls(); drawFrame(); };
+        pageBtns.appendChild(b);
+      });
+      const langBtns = document.getElementById("langBtns");
+      langBtns.innerHTML = "";
+      LANGS.forEach((code, i) => {
+        const b = document.createElement("button");
+        b.className = "chip" + (state.lang === i ? " active" : "");
+        b.textContent = code;
+        b.onclick = () => { state.lang = i; renderControls(); drawFrame(); };
+        langBtns.appendChild(b);
+      });
+    }
+
+    const presetBtns = document.getElementById("presetBtns");
+    PRESETS.forEach(p => {
+      const b = document.createElement("button");
+      b.className = "chip";
+      b.textContent = p.name;
+      b.onclick = () => { p.apply(); drawFrame(); };
+      presetBtns.appendChild(b);
+    });
+
+    document.getElementById("bootBtn").onclick = cv.onclick = () => {
+      state.page = (state.page + 1) % 6;
+      renderControls(); drawFrame();
+    };
+    document.getElementById("autoBtn").onclick = (e) => {
+      state.autoRotate = !state.autoRotate;
+      e.target.textContent = `Auto-Rotate: ${state.autoRotate ? "ON" : "OFF"}`;
+      e.target.classList.toggle("active", state.autoRotate);
+      drawFrame();
+    };
+    document.getElementById("unitBtn").onclick = (e) => {
+      state.imperial = !state.imperial;
+      e.target.textContent = state.imperial ? "Units: °F · mph" : "Units: °C · km/h";
+      drawFrame();
+    };
+
+    document.getElementById("fetchBtn").onclick = async () => {
+      const q = document.getElementById("cityInput").value.trim();
+      if (!q) return;
+      const st = document.getElementById("statusMsg");
+      st.textContent = "Searching city & fetching live Open-Meteo data...";
+      try {
+        const gr = await fetch("https://geocoding-api.open-meteo.com/v1/search?count=1&name=" + encodeURIComponent(q));
+        const gd = await gr.json();
+        if (!gd.results || !gd.results[0]) { st.textContent = "City not found."; return; }
+        const c = gd.results[0];
+        const wr = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${c.latitude}&longitude=${c.longitude}&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m,wind_gusts_10m,surface_pressure&hourly=temperature_2m,precipitation_probability&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&timezone=auto&forecast_days=4&forecast_hours=12`);
+        const wd = await wr.json();
+        Object.assign(state, {
+          city: c.name,
+          isDay: wd.current.is_day === 1,
+          code: wd.current.weather_code,
+          temp: wd.current.temperature_2m,
+          feels: wd.current.apparent_temperature,
+          humidity: wd.current.relative_humidity_2m,
+          wind: wd.current.wind_speed_10m,
+          gusts: wd.current.wind_gusts_10m,
+          pressure: wd.current.surface_pressure,
+          tMax: wd.daily.temperature_2m_max[0],
+          tMin: wd.daily.temperature_2m_min[0],
+          sunrise: wd.daily.sunrise[0].slice(11, 16),
+          sunset: wd.daily.sunset[0].slice(11, 16),
+          hourTemp: wd.hourly.temperature_2m.slice(0, 12),
+          hourRain: wd.hourly.precipitation_probability.slice(0, 12),
+          alert: null,
+          forecast: [1,2,3].map(i => ({
+            code: wd.daily.weather_code[i],
+            max: wd.daily.temperature_2m_max[i],
+            min: wd.daily.temperature_2m_min[i],
+            rain: wd.daily.precipitation_probability_max[i]
+          }))
+        });
+        st.textContent = `Live data loaded for ${c.name}, ${c.country || ""} (${c.latitude.toFixed(2)}, ${c.longitude.toFixed(2)})`;
+        drawFrame();
+      } catch (err) {
+        st.textContent = "Could not reach Open-Meteo API.";
+      }
+    };
+
+    renderControls();
+    drawFrame();
+    setInterval(() => {
+      if (state.autoRotate) {
+        state.page = (state.page + 1) % 6;
+        renderControls();
+        drawFrame();
+      }
+    }, 5000);
+  </script>
+</body>
+</html>

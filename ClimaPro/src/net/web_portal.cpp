@@ -1,4 +1,5 @@
 #include "web_portal.h"
+#include "../domain/i18n.h"
 #include "../domain/text_utils.h"
 #include "../version.h"
 
@@ -89,8 +90,8 @@ bool WebPortal::connectSavedWiFi(void (*onStatus)(const char *, const char *)) {
   delay(150);
 
   if (onStatus) {
-    onStatus(cfg.langEn ? "Scanning" : "Procurando",
-             cfg.langEn ? "Wi-Fi networks..." : "redes Wi-Fi...");
+    onStatus(cfg.lang == i18n::LANG_PT ? "Procurando" : "Scanning",
+             cfg.lang == i18n::LANG_PT ? "redes Wi-Fi..." : "Wi-Fi networks...");
   }
   int n = WiFi.scanNetworks(false, false);
 
@@ -157,7 +158,7 @@ void WebPortal::handleClient() {
 bool WebPortal::tryConnectSlot(int slot, void (*onStatus)(const char *, const char *)) {
   Serial.printf("Connecting to '%s'...\n", cfg.wifiSsid[slot].c_str());
   if (onStatus) {
-    onStatus(cfg.langEn ? "Connecting:" : "Conectando:", cfg.wifiSsid[slot].c_str());
+    onStatus(cfg.lang == i18n::LANG_PT ? "Conectando:" : "Connecting:", cfg.wifiSsid[slot].c_str());
   }
   WiFi.begin(cfg.wifiSsid[slot].c_str(), cfg.wifiPass[slot].c_str());
   int tries = 0;
@@ -229,7 +230,7 @@ void WebPortal::setupRoutes() {
       }
     }
     if (_server.hasArg("lang")) {
-      cfg.langEn = (_server.arg("lang") == "en");
+      cfg.lang = (uint8_t)constrain(_server.arg("lang").toInt(), 0, i18n::LANG_COUNT - 1);
     }
     if (_server.hasArg("units")) {
       cfg.useImperial = (_server.arg("units") == "imperial");
@@ -259,7 +260,7 @@ void WebPortal::setupRoutes() {
     }
     if (_server.hasArg("reboot")) {
       _server.send(200, "text/html",
-                   cfg.langEn
+                   cfg.lang != i18n::LANG_PT
                        ? "<html><body style='background:#0b132b;color:#e6eef8;font-family:sans-serif;text-align:center;padding:40px'><h2>Wi-Fi saved!</h2><p>Restarting ESP32 to connect...</p></body></html>"
                        : "<html><body style='background:#0b132b;color:#e6eef8;font-family:sans-serif;text-align:center;padding:40px'><h2>Wi-Fi salvo!</h2><p>Reiniciando ESP32 para conectar...</p></body></html>");
       delay(600);
@@ -294,9 +295,9 @@ void WebPortal::setupRoutes() {
       saveConfig();
       _cbs.onPageAction(4, cfg.brightnessMode);
     } else if (cmd == "lang" && _cbs.onPageAction) {
-      cfg.langEn = (val == 1);
+      cfg.lang = (uint8_t)constrain(val, 0, i18n::LANG_COUNT - 1);
       saveConfig();
-      _cbs.onPageAction(5, val);
+      _cbs.onPageAction(5, cfg.lang);
     } else if (cmd == "units" && _cbs.onPageAction) {
       cfg.useImperial = (val == 1);
       saveConfig();
@@ -346,7 +347,7 @@ void WebPortal::setupRoutes() {
 }
 
 void WebPortal::sendMainPage() {
-  bool en = cfg.langEn;
+  bool en = (cfg.lang != i18n::LANG_PT);
   _server.setContentLength(CONTENT_LENGTH_UNKNOWN);
   _server.send(200, "text/html", "");
   _server.sendContent_P(HTML_HEAD);
@@ -367,8 +368,11 @@ void WebPortal::sendMainPage() {
   // Card 1: Quick Controls, Language & Units
   chunk = "<div class='card'><h2>" + String(en ? "Quick Controls" : "Controle R&aacute;pido") + "</h2>";
   chunk += "<form method='POST' action='/action' class='row'><input type='hidden' name='cmd' value='lang'>";
-  chunk += "<button name='val' value='0' class='" + String(!en ? "on" : "sec") + "'>Portugu&ecirc;s</button>";
-  chunk += "<button name='val' value='1' class='" + String(en ? "on" : "sec") + "'>English</button></form>";
+  for (uint8_t i = 0; i < i18n::LANG_COUNT; i++) {
+    chunk += "<button name='val' value='" + String(i) + "' class='" +
+             String(cfg.lang == i ? "on" : "sec") + "'>" + i18n::langCode(i) + "</button>";
+  }
+  chunk += "</form>";
 
   chunk += "<form method='POST' action='/action' class='row'><input type='hidden' name='cmd' value='units'>";
   chunk += "<button name='val' value='0' class='" + String(!cfg.useImperial ? "on" : "sec") + "'>&deg;C / km/h</button>";
@@ -415,7 +419,7 @@ void WebPortal::sendMainPage() {
   chunk += "<div style='display:flex;align-items:end;padding-bottom:8px'><label style='margin:0'>";
   chunk += "<input type='checkbox' name='paused' style='width:auto;margin-right:6px' " + String(cfg.paused ? "checked" : "") + ">";
   chunk += String(en ? "Pause rotation" : "Pausar rota&ccedil;&atilde;o") + "</label></div></div>";
-  chunk += "<input type='hidden' name='lang' value='" + String(en ? "en" : "pt") + "'>";
+  chunk += "<input type='hidden' name='lang' value='" + String(cfg.lang) + "'>";
   chunk += "<input type='hidden' name='units' value='" + String(cfg.useImperial ? "imperial" : "metric") + "'>";
   chunk += "<input type='hidden' name='bmode' value='" + String(cfg.brightnessMode) + "'>";
   chunk += "<button type='submit' style='width:100%'>" + String(en ? "Save Settings" : "Salvar Configura&ccedil;&otilde;es") + "</button></form></div>";

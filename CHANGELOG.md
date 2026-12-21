@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - Modular C++ architecture (`src/config`, `src/domain`, `src/drivers`, `src/net`, `src/ui`).
+- 6-language UI localization (`EN`, `PT`, `FR`, `ES`, `DE`, `LB`) with NVS migration from legacy `langEn`.
+- Interactive 1.47" browser simulator (`docs/index.html`) with live Open-Meteo fetching and condition presets.
+- Animated SVG hero banner (`assets/preview.svg`) and social preview card (`assets/social-preview.svg`).
+- Automated tag-triggered GitHub Release workflow (`.github/workflows/release.yml`) publishing OTA & merged `.bin` firmware with `SHA256SUMS.txt`.
+- Governance & documentation suite: `SECURITY.md`, `CODE_OF_CONDUCT.md`, `ROADMAP.md`, `.gitattributes`.
 - Automatic timezone synchronization from Open-Meteo `utc_offset_seconds` (with optional POSIX TZ override).
 - Metric (`°C`, `km/h`) and Imperial (`°F`, `mph`) unit switching in the web control panel.
 - Web OTA firmware update endpoint (`/update`) in the control panel.
