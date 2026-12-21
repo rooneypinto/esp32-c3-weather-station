@@ -63,86 +63,86 @@ bool isRecentQuake(const QuakeData &quake, time_t nowSec, int maxHours) {
   return ageHours >= 0 && ageHours <= maxHours;
 }
 
-const char *getExtremeWeatherLabel(const WeatherData &weather, bool langEn, uint16_t &col) {
+const char *getExtremeWeatherLabel(const WeatherData &weather, uint8_t lang, uint16_t &col) {
   if (!weather.valid) {
     col = rgb565(142, 166, 200);
     return "--";
   }
   if (weather.weatherCode >= 95) {
     col = rgb565(234, 76, 88);
-    return i18n::tr(langEn, "Tempestade", "Storm");
+    return i18n::pick(lang, "Storm", "Tempestade", "Orage", "Tormenta", "Gewitter", "Donnerwieder");
   }
   if (weather.windGusts >= 60.0f || weather.windSpeed >= 45.0f) {
     col = rgb565(245, 132, 56);
-    return i18n::tr(langEn, "Vento Intenso", "High Wind");
+    return i18n::pick(lang, "High Wind", "Vento Intenso", "Vent Fort", "Viento Fuerte", "Sturmwind", "Staarke Wand");
   }
   if (weather.feelsLike >= 37.0f || weather.temp >= 36.0f) {
     col = rgb565(234, 76, 88);
-    return i18n::tr(langEn, "Calor Extremo", "Extreme Heat");
+    return i18n::pick(lang, "Extreme Heat", "Calor Extremo", "Canicule", "Calor Extremo", "Extreme Hitze", "Extrem Hëtzt");
   }
   if (weather.temp >= 31.0f) {
     col = rgb565(245, 168, 56);
-    return i18n::tr(langEn, "Calor Intenso", "High Heat");
+    return i18n::pick(lang, "High Heat", "Calor Intenso", "Forte Chaleur", "Calor Intenso", "Große Hitze", "Grouss Hëtzt");
   }
   if (weather.temp <= -5.0f || weather.feelsLike <= -8.0f) {
     col = rgb565(72, 186, 242);
-    return i18n::tr(langEn, "Frio Extremo", "Extreme Cold");
+    return i18n::pick(lang, "Extreme Cold", "Frio Extremo", "Grand Froid", "Frío Extremo", "Extreme Kälte", "Extrem Keelt");
   }
   if (weather.temp <= 0.5f) {
     col = rgb565(96, 198, 246);
-    return i18n::tr(langEn, "Risco Geada", "Frost Risk");
+    return i18n::pick(lang, "Frost Risk", "Risco Geada", "Risque Gel", "Riesgo Helada", "Frostgefahr", "Fraschtgefor");
   }
   if (weather.precipitation >= 5.0f || (weather.rainProb >= 85 && weather.weatherCode >= 61)) {
     col = rgb565(78, 174, 246);
-    return i18n::tr(langEn, "Chuva Intensa", "Heavy Rain");
+    return i18n::pick(lang, "Heavy Rain", "Chuva Intensa", "Forte Pluie", "Lluvia Fuerte", "Starkregen", "Staarke Reen");
   }
   col = rgb565(64, 208, 124);
-  return i18n::tr(langEn, "Normal", "Normal");
+  return i18n::pick(lang, "Normal", "Normal", "Normal", "Normal", "Normal", "Normal");
 }
 
 const char *getActiveAlert(const WeatherData &weather, const AirData &air,
                            const QuakeData &quake, time_t nowSec,
-                           bool langEn, uint16_t &alertCol) {
+                           uint8_t lang, uint16_t &alertCol) {
   if (!weather.valid) return nullptr;
   if (quake.hasEvent && quake.mag >= 3.5f && isRecentQuake(quake, nowSec, 48)) {
     alertCol = rgb565(234, 76, 88);
-    return i18n::tr(langEn, "ALERTA SÍSMICO", "QUAKE ALERT");
+    return i18n::pick(lang, "QUAKE ALERT", "ALERTA SÍSMICO", "ALERTE SÉISME", "ALERTA SISMO", "ERDBEBEN", "ÄERDBIEWEN");
   }
   if (weather.weatherCode >= 95) {
     alertCol = rgb565(234, 76, 88);
-    return i18n::tr(langEn, "TEMPESTADE", "STORM ALERT");
+    return i18n::pick(lang, "STORM ALERT", "TEMPESTADE", "ALERTE ORAGE", "TORMENTA", "GEWITTER", "DONNERWIEDER");
   }
   if (computeFireRisk(weather) >= 60) {
     alertCol = rgb565(245, 124, 48);
-    return i18n::tr(langEn, "RISCO INCÊNDIO", "FIRE RISK");
+    return i18n::pick(lang, "FIRE RISK", "RISCO INCÊNDIO", "RISQUE FEU", "RIESGO FUEGO", "WALDBRAND", "BËSCHBRAND");
   }
   if (weather.temp >= 35.0f) {
     alertCol = rgb565(234, 76, 88);
-    return i18n::tr(langEn, "CALOR EXTREMO", "EXTREME HEAT");
+    return i18n::pick(lang, "EXTREME HEAT", "CALOR EXTREMO", "CANICULE", "CALOR EXTREMO", "HITZEWARNUNG", "HËTZTWARNUNG");
   }
   if (weather.temp <= 0.5f) {
     alertCol = rgb565(72, 186, 238);
-    return i18n::tr(langEn, "ALERTA GEADA", "FROST ALERT");
+    return i18n::pick(lang, "FROST ALERT", "ALERTA GEADA", "ALERTE GEL", "ALERTA HELADA", "FROSTWARNUNG", "FRASCHTWARNUNG");
   }
   if (weather.windGusts >= 55.0f) {
     alertCol = rgb565(245, 148, 52);
-    return i18n::tr(langEn, "VENTO FORTE", "HIGH WIND");
+    return i18n::pick(lang, "HIGH WIND", "VENTO FORTE", "VENT FORT", "VIENTO FUERTE", "STURMWARNUNG", "STURMWARNUNG");
   }
   if (air.valid && air.eaqi > 60) {
     alertCol = rgb565(234, 76, 88);
-    return i18n::tr(langEn, "AR RUIM (EAQI)", "POOR AIR");
+    return i18n::pick(lang, "POOR AIR", "AR RUIM (EAQI)", "AIR MÉDIOCRE", "AIRE MALO", "SCHLECHTE LUFT", "SCHLECHT LOFT");
   }
   if (air.valid && air.totalPollen >= 50.0f) {
     alertCol = rgb565(245, 148, 52);
-    return i18n::tr(langEn, "PÓLEN ALTO", "HIGH POLLEN");
+    return i18n::pick(lang, "HIGH POLLEN", "PÓLEN ALTO", "POLLEN ÉLEVÉ", "POLEN ALTO", "HOHER POLLEN", "HÉICH POLLEN");
   }
   if (air.valid && air.uvIndex >= 7.0f) {
     alertCol = rgb565(245, 148, 52);
-    return i18n::tr(langEn, "UV ALTO", "HIGH UV");
+    return i18n::pick(lang, "HIGH UV", "UV ALTO", "UV ÉLEVÉ", "UV ALTO", "HOHER UV", "HÉICHEN UV");
   }
   if (weather.rainProb >= 85 && weather.weatherCode >= 61) {
     alertCol = rgb565(66, 152, 232);
-    return i18n::tr(langEn, "CHUVA FORTE", "HEAVY RAIN");
+    return i18n::pick(lang, "HEAVY RAIN", "CHUVA FORTE", "FORTE PLUIE", "LLUVIA FUERTE", "STARKREGEN", "STAARKE REEN");
   }
   return nullptr;
 }

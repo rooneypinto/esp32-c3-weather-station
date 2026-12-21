@@ -42,7 +42,12 @@ void load(AppConfig &cfg) {
   cfg.lat            = p.getFloat("lat", 51.5074f);
   cfg.lon            = p.getFloat("lon", -0.1278f);
   cfg.tzInfo         = p.getString("tz", "");
-  cfg.langEn         = p.getBool("langEn", true);
+  if (p.isKey("lang")) {
+    cfg.lang = p.getUChar("lang", 0);
+  } else {
+    cfg.lang = p.getBool("langEn", true) ? 0 : 1;
+  }
+  if (cfg.lang >= 6) cfg.lang = 0;
   cfg.useImperial    = p.getBool("imperial", false);
   cfg.brightnessMode = p.getUChar("bmode", 0);
   cfg.rotateSec      = p.getUShort("rot", 8);
@@ -62,7 +67,7 @@ void save(const AppConfig &cfg) {
   p.putFloat("lat", cfg.lat);
   p.putFloat("lon", cfg.lon);
   p.putString("tz", cfg.tzInfo);
-  p.putBool("langEn", cfg.langEn);
+  p.putUChar("lang", cfg.lang);
   p.putBool("imperial", cfg.useImperial);
   p.putUChar("bmode", cfg.brightnessMode);
   p.putUShort("rot", cfg.rotateSec);

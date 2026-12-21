@@ -11,7 +11,7 @@ struct AppConfig {
   float lat = 51.5074f;
   float lon = -0.1278f;
   String tzInfo = "";          // Empty = auto-sync UTC offset from Open-Meteo; or custom POSIX TZ
-  bool langEn = true;          // true = English (default), false = Portuguese
+  uint8_t lang = 0;            // 0=EN, 1=PT, 2=FR, 3=ES, 4=DE, 5=LB
   bool useImperial = false;    // false = °C & km/h, true = °F & mph
   uint8_t brightnessMode = 0;  // 0=Auto, 1=15%, 2=35%, 3=65%, 4=90%
   uint16_t rotateSec = 8;

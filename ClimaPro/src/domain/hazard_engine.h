@@ -14,9 +14,9 @@ uint16_t riskLevelColor(int score);
 int computeFireRisk(const WeatherData &weather);
 bool isRecentQuake(const QuakeData &quake, time_t nowSec, int maxHours);
 
-const char *getExtremeWeatherLabel(const WeatherData &weather, bool langEn, uint16_t &col);
+const char *getExtremeWeatherLabel(const WeatherData &weather, uint8_t lang, uint16_t &col);
 const char *getActiveAlert(const WeatherData &weather, const AirData &air,
                            const QuakeData &quake, time_t nowSec,
-                           bool langEn, uint16_t &alertCol);
+                           uint8_t lang, uint16_t &alertCol);
 
 }  // namespace hazard

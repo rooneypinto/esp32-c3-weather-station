@@ -139,8 +139,8 @@ void handleBootButton() {
         applyBrightness();
         static const char *namesPt[5] = {"Brilho: Auto", "Brilho: 15%", "Brilho: 35%", "Brilho: 65%", "Brilho: 90%"};
         static const char *namesEn[5] = {"Bright: Auto", "Bright: 15%", "Bright: 35%", "Bright: 65%", "Bright: 90%"};
-        showToastNonBlocking(portal.cfg.langEn ? namesEn[portal.cfg.brightnessMode]
-                                               : namesPt[portal.cfg.brightnessMode]);
+        showToastNonBlocking(portal.cfg.lang == 1 ? namesPt[portal.cfg.brightnessMode]
+                                                  : namesEn[portal.cfg.brightnessMode]);
       } else if (held >= 30UL && !portal.apMode) {
         currentPage = (currentPage + 1) % ui_screens::TOTAL_PAGES;
         lastPageSwitch = millis();
