@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  unit-tests:
+    name: Native C++ Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Compile and run native unit tests
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror \
+            tests/test_core.cpp \
+            ClimaPro/src/domain/hazard_engine.cpp \
+            -o test_climapro
+          ./test_climapro
+
+  build-firmware:
+    name: Build ESP32-C3 Firmware (arduino-cli)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install arduino-cli
+        uses: arduino/setup-arduino-cli@v2
+
+      - name: Compile ClimaPro for ESP32-C3
+        run: |
+          arduino-cli compile --profile esp32c3 ClimaPro

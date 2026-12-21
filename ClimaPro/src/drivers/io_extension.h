@@ -3,6 +3,9 @@
 #include <Arduino.h>
 #include "driver/i2c_master.h"
 
+// CH32V003 / Waveshare ESP32-C3-LCD-1.47 I2C I/O Expander driver (address 0x24).
+// Adapted from Waveshare ESP32-C3-LCD-1.47 board support package.
+
 typedef struct {
   i2c_master_bus_handle_t bus;
   i2c_master_dev_handle_t dev;

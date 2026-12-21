@@ -1,9 +1,13 @@
 # Local Wi-Fi credentials (NEVER commit to Git)
 secrets.h
+**/secrets.h
 
-# OS and build artifacts
+# OS, IDE, and build artifacts
 .DS_Store
+.pio/
+.vscode/
 *.bin
 *.elf
 *.map
 build/
+test_climapro
