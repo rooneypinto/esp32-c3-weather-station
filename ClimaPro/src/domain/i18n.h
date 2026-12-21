@@ -15,7 +15,7 @@ enum Lang : uint8_t {
 };
 
 static inline uint8_t clampLang(uint8_t lang) {
-  return (lang < LANG_COUNT) ? lang : LANG_EN;
+  return (lang < static_cast<uint8_t>(LANG_COUNT)) ? lang : static_cast<uint8_t>(LANG_EN);
 }
 
 static inline const char *langCode(uint8_t lang) {
