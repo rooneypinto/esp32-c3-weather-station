@@ -86,7 +86,7 @@ flowchart LR
   end
 
   subgraph HW["Waveshare ESP32-C3-LCD-1.47"]
-    LCD["ST7789 1.47&quot; IPS (SPI)"]
+    LCD["ST7789 1.47″ IPS (SPI)"]
     IOX["I2C I/O Expander (PWM BL, CS, RST)"]
     BTN["BOOT Button (GPIO 9)"]
   end
