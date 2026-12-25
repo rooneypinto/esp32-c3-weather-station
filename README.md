@@ -226,3 +226,7 @@ Contributions are welcome! Please read [CONTRIBUTING.md](./CONTRIBUTING.md), [CO
 > *Made using AI agents, supervised by [Rooney Pinto](https://github.com/rooneypinto).*
 
 Released under the [MIT License](./LICENSE).
+
+---
+
+**If ClimaPro helps you track weather, air quality and local hazards, consider giving it a ⭐ on GitHub — and [open an issue](https://github.com/rooneypinto/esp32-c3-weather-station/issues/new/choose) with a board port, a sensor idea, a translation or an accessibility improvement.**
